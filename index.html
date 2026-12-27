@@ -19,6 +19,7 @@
   <!-- QR generation (qrcodejs) & scanning fallback (jsQR) CDNs -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" defer></script>
+  <!-- Scroll zoom animations removed for crisp native scrolling across all devices -->
 
   <style>
     /* ------------------------------------------------------------------
@@ -1012,15 +1013,22 @@
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 16px;
       margin-bottom: 24px;
+      width: 100%;
     }
 
-    @media (max-width: 860px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
-    @media (max-width: 460px) { .stats-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 860px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+    @media (max-width: 460px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
 
     .stat-card {
-      padding: 30px 24px;
+      padding: 24px 12px;
       text-align: center;
       position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+      overflow: hidden;
       transition: transform 240ms var(--ease-out), border-color 240ms var(--ease-out), box-shadow 240ms var(--ease-out);
     }
     .stat-card:hover {
@@ -1030,19 +1038,30 @@
     }
     .stat-figure {
       font-family: var(--font-display);
-      font-size: clamp(2.85rem, 5.2vw, 4.15rem);
+      font-size: clamp(1.6rem, 2.75vw, 2.5rem);
       font-weight: 800;
-      letter-spacing: -0.035em;
-      line-height: 1.0;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+      white-space: nowrap;
+      max-width: 100%;
       background: linear-gradient(180deg, #ffffff 10%, #7dd3fc 70%, #818cf8 100%);
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
       font-variant-numeric: tabular-nums;
-      margin-bottom: 10px;
-      display: inline-block;
+      margin-bottom: 8px;
+      display: block;
       will-change: transform, filter;
       transition: filter 200ms var(--ease-out), transform 200ms var(--ease-out);
+    }
+    @media (max-width: 860px) {
+      .stat-card { padding: 20px 10px; }
+      .stat-figure { font-size: clamp(1.55rem, 4.6vw, 2.25rem); }
+    }
+    @media (max-width: 460px) {
+      .stat-card { padding: 16px 8px; }
+      .stat-figure { font-size: clamp(1.3rem, 5.6vw, 1.75rem); }
+      .stat-label { font-size: 0.78rem; }
     }
     .stat-figure.counting {
       filter: drop-shadow(0 0 24px rgba(56, 189, 248, 0.55));
@@ -1096,8 +1115,10 @@
     .prize-hero-kicker { font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: 0.1em; color: var(--gold); margin-bottom: 10px; }
     .prize-hero-figure {
       font-family: var(--font-display);
-      font-size: clamp(3.6rem, 8.2vw, 5.75rem);
+      font-size: clamp(2.5rem, 7.6vw, 5.2rem);
       font-weight: 800;
+      white-space: nowrap;
+      max-width: 100%;
       letter-spacing: -0.035em;
       background: linear-gradient(180deg, #fff8e1 10%, #e8c468 95%);
       -webkit-background-clip: text;
@@ -1276,9 +1297,9 @@
     .tracks-viewport {
       width: 100%;
       overflow: hidden;
-      padding-block: 16px 24px;
-      mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
-      -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+      padding-block: 18px 26px;
+      position: relative;
+      z-index: 2;
     }
     .tracks-scroll-runway.is-filtered .tracks-viewport {
       overflow: visible;
@@ -2705,7 +2726,1177 @@
       .reveal, .reveal-scale { opacity: 1 !important; transform: none !important; transition: none !important; }
       .section-index::before, .timeline-rail-fill { transform: scale(1) !important; transition: none !important; }
       *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+      .mascot-btn, .mascot-eye, .mascot-arm-right, .mascot-antenna-tip, .mascot-thruster, .mascot-shadow, .mascot-ring { animation: none !important; }
     }
+
+    /* ------------------------------------------------------------------
+       20. 3D Deep-Space Particle Field & Scroll Zoom-In Canvas
+       ------------------------------------------------------------------ */
+    .space-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      display: block;
+      background: radial-gradient(ellipse 90% 80% at 50% 45%, #0c1222 0%, #06070c 58%, #030306 100%);
+    }
+    .space-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 74% 68% at 50% 48%, transparent 32%, rgba(3, 4, 9, 0.78) 100%),
+        linear-gradient(180deg, rgba(5, 7, 13, 0.42) 0%, transparent 18%, transparent 82%, rgba(4, 5, 10, 0.56) 100%);
+    }
+    .space-clustrix-echo {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .space-clustrix-echo img {
+      width: min(560px, 78vw);
+      aspect-ratio: 1 / 1;
+      object-fit: contain;
+      filter: invert(1) contrast(1.2) brightness(1.06) drop-shadow(0 0 38px rgba(56, 189, 248, 0.45));
+      opacity: 0.08;
+      transform: translate3d(0, 0, 0) scale(0.75);
+      transform-origin: center center;
+      will-change: transform, opacity;
+      mix-blend-mode: screen;
+      user-select: none;
+    }
+    .space-clustrix-echo img.no-invert {
+      filter: drop-shadow(0 0 38px rgba(56, 189, 248, 0.45));
+    }
+
+    /* ------------------------------------------------------------------
+       21. One Pinned Viewport — GSAP ScrollTrigger Zoom Transitions
+       ------------------------------------------------------------------ */
+    body.zoom-mode #top {
+      padding: 0;
+      margin: 0;
+    }
+    .zoom-stage {
+      position: relative;
+      width: 100%;
+    }
+    body.zoom-mode .zoom-stage {
+      height: 100vh;
+      height: 100svh;
+      overflow: hidden;
+      perspective: 1400px;
+      background: transparent;
+    }
+    body.zoom-mode .zoom-stage > section.zoom-slide {
+      position: absolute !important;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      padding: 0 !important;
+      margin: 0 !important;
+      border-top: none !important;
+      overflow: hidden;
+      transform-origin: 50% 50%;
+      will-change: transform, opacity;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      backface-visibility: hidden;
+    }
+    body.zoom-mode .zoom-stage > section.zoom-slide.is-interactive {
+      pointer-events: auto;
+    }
+    body.zoom-mode .zoom-slide-inner {
+      width: 100%;
+      min-height: 100%;
+      height: max-content;
+      padding-top: calc(var(--nav-height, 68px) + 18px);
+      padding-bottom: 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      will-change: transform;
+      box-sizing: border-box;
+    }
+    body.zoom-mode .zoom-slide-inner.is-tall {
+      justify-content: flex-start !important;
+      padding-top: calc(var(--nav-height, 68px) + 22px);
+      padding-bottom: 64px;
+    }
+    body.zoom-mode .zoom-slide-inner > .container {
+      width: 100%;
+      max-width: var(--container);
+      margin-inline: auto;
+      padding-inline: 24px;
+      box-sizing: border-box;
+    }
+    body.zoom-mode .zoom-slide .section-header {
+      margin-inline: auto;
+      text-align: center;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+    body.zoom-mode .zoom-slide .section-index { justify-content: center; }
+    body.zoom-mode .zoom-slide .track-filters,
+    body.zoom-mode .zoom-slide .tracks-stack-hint,
+    body.zoom-mode .zoom-slide .schedule-top,
+    body.zoom-mode .zoom-slide .org-group-head {
+      justify-content: center;
+    }
+    body.zoom-mode .zoom-slide .about-grid {
+      align-items: start;
+      width: 100%;
+    }
+    body.zoom-mode .zoom-slide .schedule-top {
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    body.zoom-mode .zoom-slide .tracks-stack-hint {
+      width: 100%;
+      justify-content: center;
+      margin-inline: auto;
+      margin-bottom: 8px;
+    }
+    body.zoom-mode .zoom-slide .track-filters {
+      justify-content: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+    body.zoom-mode .zoom-slide .org-group-head {
+      justify-content: center;
+      text-align: center;
+    }
+    body.zoom-mode .zoom-slide .org-card {
+      text-align: center;
+      align-items: center;
+    }
+    body.zoom-mode .zoom-slide .partner-banner {
+      text-align: left;
+      width: 100%;
+    }
+    @media (max-width: 680px) {
+      body.zoom-mode .zoom-slide-inner > .container { padding-inline: 16px; }
+      body.zoom-mode .zoom-slide .section-header { margin-bottom: 18px; }
+      body.zoom-mode .zoom-slide .partner-banner { text-align: center; justify-content: center; padding: 18px 16px; }
+      body.zoom-mode .zoom-slide .partner-lockup { justify-content: center; width: 100%; }
+      body.zoom-mode .zoom-slide .about-fact-row { font-size: 0.84rem; padding: 10px 0; }
+      body.zoom-mode .zoom-slide .hero-title { font-size: clamp(2.4rem, 11vw, 3.6rem); }
+      body.zoom-mode .zoom-slide .hero-subtitle { font-size: 0.94rem; }
+      body.zoom-mode .zoom-slide .countdown-grid { gap: 8px; }
+      body.zoom-mode .zoom-slide .countdown-cell { padding: 10px 6px; }
+    }
+    body.zoom-mode .zoom-slide[data-zoom-key="hero"] .zoom-slide-inner {
+      padding-top: calc(var(--nav-height, 68px) + 8px);
+      padding-bottom: 18px;
+      justify-content: center;
+    }
+    body.zoom-mode .zoom-slide[data-zoom-key="tracks"] .zoom-slide-inner {
+      justify-content: center;
+      padding-top: calc(var(--nav-height, 68px) + 12px);
+      padding-bottom: 20px;
+    }
+    body.zoom-mode .zoom-slide[data-zoom-key="tracks"] .section-header {
+      margin-bottom: 14px;
+    }
+    body.zoom-mode .zoom-slide[data-zoom-key="tracks"] .section-title {
+      font-size: clamp(1.65rem, 3.2vw, 2.35rem);
+      margin-bottom: 6px;
+    }
+    body.zoom-mode .zoom-slide[data-zoom-key="tracks"] .section-desc {
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+    body.zoom-mode .zoom-slide[data-zoom-key="organizers"] .zoom-slide-inner {
+      justify-content: center;
+    }
+    body.zoom-mode .zoom-slide .hero {
+      width: 100%;
+      min-height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    body.zoom-mode .zoom-slide .hero-inner {
+      margin-inline: auto;
+      text-align: center;
+      align-items: center;
+    }
+    body.zoom-mode .zoom-slide .reveal,
+    body.zoom-mode .zoom-slide .reveal-scale {
+      opacity: 1 !important;
+      transform: none !important;
+    }
+    /* In zoom mode, tracks runway is compact, dead-centered, 100% visible, and glides left smoothly */
+    body.zoom-mode .tracks-scroll-runway {
+      width: 100%;
+      height: auto !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      display: block !important;
+    }
+    body.zoom-mode .tracks-sticky-stage {
+      position: relative !important;
+      top: auto !important;
+      width: 100%;
+      height: auto !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      padding-block: 4px 8px;
+      gap: 12px;
+      opacity: 1 !important;
+      visibility: visible !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+    }
+    body.zoom-mode .tracks-stage-hud {
+      max-width: 820px;
+      padding-inline: 20px;
+      margin-inline: auto;
+    }
+    body.zoom-mode .tracks-viewport {
+      width: 100%;
+      overflow: hidden;
+      padding-block: 10px 14px;
+      opacity: 1 !important;
+      visibility: visible !important;
+      display: block !important;
+    }
+    body.zoom-mode .tracks-grid {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      align-items: stretch !important;
+      width: max-content !important;
+      gap: 24px;
+      padding-inline: max(20px, calc(50vw - clamp(150px, 23vw, 240px)));
+      opacity: 1 !important;
+      visibility: visible !important;
+    }
+    body.zoom-mode .tracks-scroll-runway.is-filtered .tracks-grid {
+      width: 100% !important;
+      max-width: 680px;
+      margin-inline: auto;
+      padding-inline: 18px;
+      justify-content: center;
+      transform: none !important;
+    }
+    body.zoom-mode .track-card {
+      flex: 0 0 clamp(290px, 46vw, 480px);
+      min-height: clamp(210px, 30svh, 260px);
+      padding: 24px 26px;
+      opacity: 1 !important;
+      visibility: visible !important;
+      display: flex !important;
+    }
+    body.zoom-mode .track-card .track-top { margin-bottom: 14px; }
+    body.zoom-mode .track-card .track-desc { font-size: 0.9rem; line-height: 1.5; margin-bottom: 16px; }
+    body.zoom-mode .tracks-scroll-runway.is-filtered .track-card {
+      flex: 1 1 100%;
+      max-width: 640px;
+    }
+    @media (max-width: 640px) {
+      body.zoom-mode .tracks-grid {
+        gap: 16px;
+        padding-inline: 20px;
+      }
+      body.zoom-mode .track-card {
+        flex: 0 0 calc(100vw - 40px);
+        min-height: 205px;
+        padding: 20px 18px;
+      }
+      body.zoom-mode .track-card .track-title { font-size: 1.3rem; }
+      body.zoom-mode .track-card .track-desc { font-size: 0.84rem; margin-bottom: 12px; }
+    }
+    body.zoom-mode .zoom-slide[data-zoom-key="end-info"] .zoom-slide-inner {
+      padding-bottom: 34px;
+      justify-content: flex-end;
+    }
+    body.zoom-mode .end-info {
+      border-top: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(7, 9, 16, 0.25), rgba(5, 6, 11, 0.92));
+      width: 100%;
+      padding-top: 40px;
+      padding-bottom: 24px;
+    }
+
+    /* Warp Section HUD Indicator (right edge) */
+    .warp-hud {
+      position: fixed;
+      right: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 88;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 7px;
+      border-radius: 999px;
+      background: rgba(8, 11, 20, 0.58);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    body.zoom-mode .warp-hud { display: flex; }
+    .warp-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.25);
+      border: none;
+      padding: 0;
+      position: relative;
+      transition: transform 220ms var(--ease-out), background 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+    }
+    .warp-dot.active {
+      background: var(--accent);
+      transform: scale(1.55);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.9);
+    }
+    .warp-dot::after {
+      content: attr(data-label);
+      position: absolute;
+      right: 18px;
+      top: 50%;
+      transform: translateY(-50%) translateX(6px);
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text);
+      background: rgba(8, 11, 20, 0.92);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 3px 7px;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
+    }
+    .warp-dot:hover::after,
+    .warp-dot:focus-visible::after {
+      opacity: 1;
+      transform: translateY(-50%) translateX(0);
+    }
+    @media (max-width: 760px) {
+      .warp-hud { display: none !important; }
+    }
+
+    /* Admin panel overlay when authenticated (keeps zoom timeline untouched) */
+    #organizerMount:not(:empty) {
+      position: fixed;
+      top: var(--nav-height, 68px);
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 96;
+      overflow-y: auto;
+      background: rgba(7, 8, 14, 0.97);
+      backdrop-filter: blur(14px);
+    }
+    body.admin-overlay-open { overflow: hidden; }
+
+    /* ------------------------------------------------------------------
+       22. Animated Cyber Mascot (Clustrix Bot)
+       ------------------------------------------------------------------ */
+    .mascot-widget {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 92;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      transform: translate3d(calc(100vw - 110px), calc(100vh - 120px), 0);
+      will-change: transform;
+    }
+    .mascot-expr-layer { display: none; }
+    .mascot-svg[data-expr="normal"] .expr-normal,
+    .mascot-svg[data-expr="happy"] .expr-happy,
+    .mascot-svg[data-expr="wink"] .expr-wink,
+    .mascot-svg[data-expr="excited"] .expr-excited,
+    .mascot-svg[data-expr="cool"] .expr-cool,
+    .mascot-svg[data-expr="surprised"] .expr-surprised,
+    .mascot-svg[data-expr="focused"] .expr-focused,
+    .mascot-svg[data-expr="love"] .expr-love {
+      display: inline;
+    }
+    .mascot-widget.mobile-dock {
+      left: auto;
+      top: auto;
+      right: 12px;
+      bottom: 14px;
+      transform: none !important;
+      align-items: flex-end;
+    }
+    .mascot-bubble {
+      position: relative;
+      max-width: 228px;
+      padding: 10px 14px;
+      border-radius: 14px 14px 4px 14px;
+      background: rgba(11, 16, 28, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 22px rgba(56, 189, 248, 0.16);
+      font-family: var(--font-body);
+      font-size: 0.78rem;
+      line-height: 1.4;
+      color: var(--text);
+      opacity: 0;
+      transform: translateY(8px) scale(0.94);
+      transform-origin: bottom right;
+      transition: opacity 240ms var(--ease-out), transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .mascot-bubble.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    .mascot-bubble strong { color: var(--accent); font-weight: 600; }
+    .mascot-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .mascot-btn {
+      position: relative;
+      width: 72px;
+      height: 78px;
+      border-radius: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 44%, rgba(56, 189, 248, 0.18), transparent 68%);
+      cursor: pointer;
+      animation: mascotHover 3.4s ease-in-out infinite;
+      transition: transform 200ms var(--ease-out);
+      will-change: transform;
+    }
+    .mascot-btn:hover { transform: scale(1.09); }
+    .mascot-btn.boost { animation: mascotBoost 680ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .mascot-svg {
+      width: 68px;
+      height: 74px;
+      overflow: visible;
+      filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 14px rgba(56, 189, 248, 0.38));
+    }
+    .mascot-eye {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: mascotBlink 4.6s ease-in-out infinite;
+    }
+    .mascot-arm-right {
+      transform-origin: 54px 42px;
+      animation: mascotWave 2.8s ease-in-out infinite;
+    }
+    .mascot-antenna-tip {
+      animation: mascotPulse 1.6s ease-in-out infinite alternate;
+    }
+    .mascot-thruster {
+      transform-box: fill-box;
+      transform-origin: center top;
+      animation: mascotThrust 0.45s ease-in-out infinite alternate;
+    }
+    .mascot-shadow {
+      position: absolute;
+      bottom: -3px;
+      left: 50%;
+      width: 40px;
+      height: 8px;
+      border-radius: 50%;
+      transform: translateX(-50%);
+      background: radial-gradient(ellipse, rgba(56, 189, 248, 0.55) 0%, transparent 72%);
+      animation: mascotShadow 3.4s ease-in-out infinite;
+    }
+    .mascot-ring {
+      position: absolute;
+      inset: 8px;
+      border-radius: 50%;
+      border: 1px dashed rgba(56, 189, 248, 0.32);
+      animation: ringSpinSlow 14s linear infinite;
+      pointer-events: none;
+    }
+    .mascot-dismiss {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(14, 18, 28, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 180ms ease, color 180ms ease;
+    }
+    .mascot-widget:hover .mascot-dismiss,
+    .mascot-widget:focus-within .mascot-dismiss { opacity: 1; }
+    .mascot-dismiss:hover { color: var(--text); border-color: var(--accent-border); }
+    .mascot-widget.is-hidden { display: none; }
+
+    @keyframes mascotHover {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-9px); }
+    }
+    @keyframes mascotShadow {
+      0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.68; }
+      50% { transform: translateX(-50%) scale(0.72); opacity: 0.35; }
+    }
+    @keyframes mascotBlink {
+      0%, 44%, 48%, 92%, 96%, 100% { transform: scaleY(1); }
+      46%, 94% { transform: scaleY(0.12); }
+    }
+    @keyframes mascotWave {
+      0%, 60%, 100% { transform: rotate(0deg); }
+      14% { transform: rotate(-28deg); }
+      28% { transform: rotate(10deg); }
+      42% { transform: rotate(-24deg); }
+    }
+    @keyframes mascotPulse {
+      from { opacity: 0.55; filter: drop-shadow(0 0 2px #38bdf8); }
+      to { opacity: 1; filter: drop-shadow(0 0 9px #38bdf8); }
+    }
+    @keyframes mascotThrust {
+      from { transform: scaleY(0.78); opacity: 0.7; }
+      to { transform: scaleY(1.22); opacity: 1; }
+    }
+    @keyframes mascotBoost {
+      0% { transform: translateY(0) rotate(0deg) scale(1); }
+      30% { transform: translateY(-28px) rotate(180deg) scale(1.18); }
+      65% { transform: translateY(-10px) rotate(360deg) scale(1.06); }
+      100% { transform: translateY(0) rotate(360deg) scale(1); }
+    }
+    @media (max-width: 640px) {
+      .mascot-widget { left: auto; top: auto; right: 12px; bottom: 14px; transform: none !important; }
+      .mascot-btn { width: 58px; height: 64px; }
+      .mascot-svg { width: 54px; height: 60px; }
+      .mascot-bubble { max-width: 190px; font-size: 0.72rem; }
+      .mascot-dismiss { opacity: 0.75; }
+    }
+
+
+    /* ------------------------------------------------------------------
+       23. Full-Page Responsive Alignment & Overflow Hardening (Index 0 -> End)
+       ------------------------------------------------------------------ */
+    html, body {
+      max-width: 100%;
+      overflow-x: clip;
+    }
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    img, svg, canvas, video {
+      max-width: 100%;
+    }
+    .glass-card, .tier-card, .org-card, .stat-card, .milestone-card, .timeline-item, .faq-item, .about-facts, .about-prose, .cta-banner, .end-grid > * {
+      min-width: 0;
+      overflow-wrap: break-word;
+    }
+
+    /* Consistent centered containers across all breakpoints */
+    .container {
+      width: 100%;
+      max-width: var(--container);
+      margin-inline: auto;
+      padding-inline: clamp(14px, 3vw, 24px);
+    }
+
+    /* Navbar polishing for laptops, tablets & small phones (320px+) */
+    @media (max-width: 1080px) {
+      .nav-link { padding: 7px 9px; font-size: 0.82rem; }
+      .nav-inner { gap: 12px; }
+    }
+    @media (max-width: 460px) {
+      .nav-inner { gap: 8px; }
+      .brand { font-size: 0.92rem; gap: 7px; min-width: 0; }
+      .hamburger { width: 38px; height: 38px; flex-shrink: 0; }
+    }
+    @media (max-width: 360px) {
+      .brand { font-size: 0.84rem; gap: 6px; }
+      .brand-logo-img { height: 19px; max-width: 62px; }
+    }
+    .mobile-drawer {
+      max-height: calc(100svh - var(--nav-height, 68px));
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Hero section alignment across all aspect ratios */
+    .hero-inner {
+      width: 100%;
+      margin-inline: auto;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .hero-kicker { max-width: 100%; flex-wrap: wrap; justify-content: center; text-align: center; }
+    .hero-meta-line { flex-wrap: wrap; justify-content: center; text-align: center; }
+    .countdown-wrap { width: 100%; max-width: 540px; margin-inline: auto; }
+    .countdown-grid { width: 100%; }
+    .hero-cta { flex-wrap: wrap; justify-content: center; width: 100%; }
+    @media (max-width: 420px) {
+      .hero-kicker { font-size: 0.65rem; padding: 6px 11px; gap: 6px; }
+      .hero-meta-line { font-size: 0.8rem; gap: 6px 10px; }
+      .hero-meta-line .dot { display: none; }
+      .countdown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .hero-cta .btn { width: 100%; justify-content: center; }
+    }
+
+    /* About prose, facts & partner banner */
+    .about-grid { width: 100%; margin-inline: auto; }
+    @media (max-width: 860px) {
+      .about-grid { grid-template-columns: 1fr; gap: 22px; text-align: center; }
+      .about-prose { margin-inline: auto; max-width: 640px; }
+      .about-facts { width: 100%; max-width: 640px; margin-inline: auto; text-align: left; }
+    }
+    @media (max-width: 420px) {
+      .about-fact-row { flex-direction: column; align-items: flex-start; gap: 2px; padding: 9px 0; }
+      .about-fact-val { text-align: left; }
+    }
+
+    /* Prize Pool alignment */
+    .prize-hero-card { width: 100%; margin-inline: auto; }
+    .prize-tiers { width: 100%; margin-inline: auto; }
+    @media (max-width: 780px) {
+      .prize-hero-card { padding: 28px 18px; }
+      .tier-card { text-align: center; align-items: center; padding: 22px 18px; }
+    }
+
+    /* Tracks controls & HUD */
+    .track-filters { width: 100%; flex-wrap: wrap; justify-content: center; }
+    @media (max-width: 480px) {
+      .filter-btn { padding: 7px 11px; font-size: 0.78rem; }
+      .tracks-stage-hud { gap: 8px; padding-inline: 14px; }
+      .tracks-counter { font-size: 1.25rem; }
+      .tracks-nav-btn { width: 34px; height: 34px; font-size: 0.9rem; }
+    }
+
+    /* Schedule & Milestones */
+    .schedule-tabs { flex-wrap: wrap; justify-content: center; max-width: 100%; }
+    .schedule-block { width: 100%; margin-inline: auto; }
+    .schedule-block-title { text-align: center; }
+    @media (max-width: 480px) {
+      .schedule-tab-btn { padding: 7px 12px; font-size: 0.8rem; }
+      .timeline-wrap { padding-left: 30px; }
+      .timeline-rail { left: 8px; }
+      .timeline-flow-marker { left: 9px; width: 20px; height: 20px; }
+      .timeline-node { left: -26px; width: 9px; height: 9px; }
+      .timeline-item.flow-active { transform: translateX(2px); }
+      .flow-bar-endpoint { font-size: 0.66rem; }
+    }
+
+    /* Organizers (Student & Faculty Coordinators) */
+    .org-groups { width: 100%; max-width: 820px; margin-inline: auto; }
+    .org-grid-2 { width: 100%; }
+    @media (max-width: 560px) {
+      .org-grid-2 { grid-template-columns: 1fr; max-width: 380px; margin-inline: auto; }
+    }
+
+    /* FAQ Accordion */
+    .faq-list { width: 100%; max-width: 820px; margin-inline: auto; }
+    .faq-trigger { gap: 12px; text-align: left; }
+    @media (max-width: 480px) {
+      .faq-trigger { padding: 14px 16px; font-size: 0.9rem; }
+      .faq-answer-text { padding: 0 16px 14px; font-size: 0.86rem; }
+    }
+
+    /* Closing CTA Banner */
+    .cta-banner { width: 100%; margin-inline: auto; text-align: center; }
+    .cta-live-counter { width: 100%; max-width: 440px; margin-inline: auto; }
+    .cta-btn-group { flex-wrap: wrap; justify-content: center; }
+    @media (max-width: 480px) {
+      .cta-banner { padding: 32px 18px; }
+      .cta-btn-group .btn { width: 100%; justify-content: center; }
+    }
+
+    /* End-Info Closing Section (NO footer tag) */
+    .end-info { width: 100%; }
+    @media (max-width: 860px) {
+      .end-grid { text-align: center; justify-items: center; }
+      .end-logos { justify-content: center; }
+      .end-copy { margin-inline: auto; }
+      .end-links { align-items: center; }
+      .end-bottom { flex-direction: column; text-align: center; justify-content: center; }
+      .end-actions { justify-content: center; }
+    }
+    @media (max-width: 420px) {
+      .end-logo-slot { width: 100%; justify-content: center; }
+    }
+
+    /* Modals, Registration Form, Dynamic UPI QR & Team Pass */
+    .modal-backdrop { padding: clamp(10px, 3vw, 24px); }
+    .modal-dialog { width: 100%; max-height: 92svh; margin-inline: auto; }
+    @media (max-width: 580px) {
+      .modal-header { padding: 16px 16px 12px; }
+      .modal-body { padding: 14px 16px 20px; }
+      .payment-box { padding: 14px; justify-items: center; text-align: center; }
+      .payment-qr-col { width: 100%; }
+      .payment-info-col { width: 100%; align-items: center; text-align: center; }
+      .payment-upi-row { justify-content: center; flex-wrap: wrap; }
+    }
+
+    /* Mascot inner head tilt layer for smooth layered cursor awareness */
+    .mascot-head-group {
+      transform-origin: 36px 34px;
+      transition: transform 140ms ease-out;
+      will-change: transform;
+    }
+    .mascot-widget.touch-dock {
+      left: auto !important;
+      top: auto !important;
+      right: 14px;
+      bottom: 14px;
+      transform: none !important;
+      align-items: flex-end;
+    }
+    @media (max-width: 768px) {
+      .mascot-widget {
+        left: auto !important;
+        top: auto !important;
+        right: 14px;
+        bottom: 14px;
+        transform: none !important;
+        align-items: flex-end;
+      }
+      .mascot-btn { width: 56px; height: 62px; }
+      .mascot-svg { width: 52px; height: 58px; }
+      .mascot-bubble { max-width: 196px; font-size: 0.72rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .mascot-head-group { transition: none !important; transform: none !important; }
+    }
+
+
+    /* ------------------------------------------------------------------
+       24. Native Flow Layout & Exact Device Dimensions (Zero Scroll Animations)
+       ------------------------------------------------------------------ */
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: calc(var(--nav-height, 68px) + 14px);
+    }
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: clip;
+    }
+
+    /* Disable scroll-progress bar, scroll reveals & pinned zoom layout completely */
+    .scroll-progress,
+    .warp-hud {
+      display: none !important;
+    }
+    .reveal,
+    .reveal-scale {
+      opacity: 1 !important;
+      transform: none !important;
+      transition: none !important;
+    }
+    .section-index::before {
+      transform: scaleX(1) !important;
+    }
+    .timeline-rail-fill {
+      transform: scaleY(var(--flow-pct, 0.08));
+      transition: transform 80ms linear;
+    }
+    .zoom-stage {
+      position: static !important;
+      height: auto !important;
+      overflow: visible !important;
+      perspective: none !important;
+    }
+    .zoom-stage > section {
+      position: relative !important;
+      inset: auto !important;
+      width: 100% !important;
+      height: auto !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      transform: none !important;
+      filter: none !important;
+      pointer-events: auto !important;
+      overflow: visible !important;
+      padding-block: clamp(56px, 7vw, 96px) !important;
+      margin: 0 !important;
+      scroll-margin-top: calc(var(--nav-height, 68px) + 10px);
+    }
+
+    /* Hero dimensions per device */
+    .hero {
+      min-height: min(92svh, 820px) !important;
+      padding-top: calc(var(--nav-height, 68px) + 32px) !important;
+      padding-bottom: 56px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    @media (max-width: 1024px) {
+      .hero {
+        min-height: auto !important;
+        padding-top: calc(var(--nav-height, 68px) + 48px) !important;
+        padding-bottom: 60px !important;
+      }
+    }
+    @media (max-width: 640px) {
+      .hero {
+        padding-top: calc(var(--nav-height, 68px) + 34px) !important;
+        padding-bottom: 44px !important;
+      }
+    }
+
+    /* Standardized Container Dimensions */
+    .container {
+      width: 100% !important;
+      max-width: 1120px !important;
+      margin-inline: auto !important;
+      padding-inline: clamp(16px, 4vw, 32px) !important;
+    }
+
+    /* Consistent Centered Section Headers */
+    .section-header {
+      max-width: 720px !important;
+      margin-inline: auto !important;
+      margin-bottom: clamp(28px, 4vw, 44px) !important;
+      text-align: center !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+    }
+    .section-index { justify-content: center !important; }
+    .schedule-top {
+      flex-direction: column !important;
+      align-items: center !important;
+      text-align: center !important;
+      gap: 18px !important;
+      margin-bottom: clamp(24px, 3.5vw, 36px) !important;
+    }
+    .schedule-top .section-header { margin-bottom: 0 !important; }
+
+    /* About & Stats Dimensions */
+    .stats-grid {
+      display: grid !important;
+      grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+      gap: 16px !important;
+      width: 100% !important;
+    }
+    .stat-card {
+      padding: 26px 14px !important;
+      text-align: center !important;
+      min-width: 0 !important;
+      overflow: hidden !important;
+    }
+    .stat-figure {
+      font-size: clamp(1.45rem, 2.5vw, 2.35rem) !important;
+      white-space: nowrap !important;
+    }
+    @media (max-width: 900px) {
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 14px !important; }
+      .stat-figure { font-size: clamp(1.6rem, 4.2vw, 2.25rem) !important; }
+    }
+    @media (max-width: 480px) {
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+      .stat-card { padding: 18px 10px !important; }
+      .stat-figure { font-size: clamp(1.25rem, 5.4vw, 1.7rem) !important; }
+      .stat-label { font-size: 0.78rem !important; }
+    }
+
+    /* Prize Pool Dimensions */
+    .prize-hero-card {
+      max-width: 960px !important;
+      margin-inline: auto !important;
+      padding: clamp(28px, 4.5vw, 46px) clamp(18px, 3.5vw, 36px) !important;
+    }
+    .prize-hero-figure {
+      font-size: clamp(2.4rem, 6.2vw, 4.6rem) !important;
+    }
+    .prize-tiers {
+      max-width: 1120px !important;
+      margin-inline: auto !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 16px !important;
+    }
+    @media (max-width: 900px) {
+      .prize-tiers { grid-template-columns: 1fr !important; max-width: 560px !important; }
+      .tier-card { text-align: center !important; align-items: center !important; }
+    }
+
+    /* Tracks — Horizontal LEFT -> RIGHT Glide Deck (sticky stage, zero ancestor overflow:hidden) */
+    .tracks-stack-hint {
+      display: inline-flex !important;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      margin: 0 auto 14px !important;
+    }
+    .tracks-stack-hint svg { animation: slideLeftHint 1.8s ease-in-out infinite !important; }
+    .tracks-scroll-runway {
+      position: relative !important;
+      width: 100% !important;
+      overflow: visible !important;
+    }
+    .tracks-scroll-runway.is-filtered {
+      height: auto !important;
+    }
+    .tracks-sticky-stage {
+      position: sticky !important;
+      top: var(--nav-height, 68px) !important;
+      min-height: calc(100svh - var(--nav-height, 68px));
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 18px !important;
+      padding-block: 16px 24px !important;
+      width: 100% !important;
+    }
+    .tracks-scroll-runway.is-filtered .tracks-sticky-stage {
+      position: relative !important;
+      top: auto !important;
+      min-height: 0 !important;
+      padding-block: 8px 20px !important;
+    }
+    .tracks-stage-hud {
+      display: flex !important;
+      max-width: 860px !important;
+      width: 100% !important;
+      margin-inline: auto !important;
+      padding-inline: clamp(16px, 4vw, 24px) !important;
+    }
+    .tracks-scroll-runway.is-filtered .tracks-stage-hud,
+    .tracks-scroll-runway.is-filtered .tracks-dots {
+      display: none !important;
+    }
+    .tracks-viewport {
+      width: 100% !important;
+      overflow: hidden !important;
+      padding-block: 14px 20px !important;
+      position: relative !important;
+    }
+    .tracks-scroll-runway.is-filtered .tracks-viewport {
+      overflow: visible !important;
+    }
+    /* row places Track 01 at center and Tracks 02..04 off to the RIGHT so scrolling down slides them RIGHT -> LEFT */
+    .tracks-grid {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      align-items: stretch !important;
+      gap: 24px !important;
+      width: max-content !important;
+      padding-inline: max(20px, calc(50vw - clamp(150px, 23vw, 260px))) !important;
+      will-change: transform;
+    }
+    .tracks-scroll-runway.is-filtered .tracks-grid {
+      flex-direction: row !important;
+      width: 100% !important;
+      max-width: 640px !important;
+      margin-inline: auto !important;
+      padding-inline: 18px !important;
+      justify-content: center !important;
+      transform: none !important;
+    }
+    .track-card {
+      position: relative !important;
+      top: auto !important;
+      flex: 0 0 clamp(290px, 46vw, 520px) !important;
+      min-height: clamp(235px, 34svh, 295px) !important;
+      padding: clamp(24px, 3.4vw, 34px) !important;
+      background:
+        radial-gradient(95% 85% at 100% 0%, var(--stack-accent-soft), transparent 56%),
+        linear-gradient(160deg, rgba(16, 20, 30, 0.99) 0%, rgba(9, 10, 15, 1) 100%) !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      text-align: left !important;
+      will-change: transform;
+      transform-origin: center center !important;
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.56) !important;
+      transition: border-color 220ms var(--ease-out), box-shadow 220ms var(--ease-out) !important;
+    }
+    .tracks-scroll-runway.is-filtered .track-card {
+      flex: 1 1 100% !important;
+      max-width: 640px !important;
+      transform: none !important;
+    }
+    .track-card[hidden] { display: none !important; }
+    .track-card.is-active-slide {
+      border-color: var(--stack-accent-border) !important;
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.66), 0 0 38px var(--stack-accent-soft) !important;
+    }
+    .track-card:hover {
+      background:
+        radial-gradient(95% 85% at 100% 0%, var(--stack-accent-soft), transparent 58%),
+        linear-gradient(160deg, rgba(22, 27, 40, 1) 0%, rgba(11, 13, 20, 1) 100%) !important;
+      border-color: var(--stack-accent-border) !important;
+    }
+    .tracks-dots {
+      display: flex !important;
+      justify-content: center !important;
+      gap: 10px !important;
+    }
+    @media (max-width: 640px) {
+      .tracks-sticky-stage { min-height: calc(100svh - var(--nav-height, 68px)); gap: 14px !important; }
+      .tracks-grid { gap: 16px !important; padding-inline: 20px !important; }
+      .track-card {
+        flex: 0 0 calc(100vw - 40px) !important;
+        min-height: 230px !important;
+        padding: 22px 20px !important;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .tracks-scroll-runway { height: auto !important; }
+      .tracks-sticky-stage { position: relative !important; top: auto !important; min-height: 0 !important; }
+      .tracks-viewport { overflow: visible !important; }
+      .tracks-grid { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)) !important; width: 100% !important; max-width: 980px !important; margin-inline: auto !important; transform: none !important; }
+      .tracks-stage-hud, .tracks-dots { display: none !important; }
+      .track-card { flex: 1 1 auto !important; transform: none !important; }
+    }
+
+    /* Schedule & Milestones Dimensions */
+    .schedule-block {
+      max-width: 860px !important;
+      margin-inline: auto !important;
+    }
+    .milestones-grid {
+      max-width: 980px !important;
+      margin-inline: auto !important;
+    }
+
+    /* Organizers Dimensions */
+    .org-groups {
+      max-width: 820px !important;
+      margin-inline: auto !important;
+    }
+    .org-group-head {
+      justify-content: center !important;
+      text-align: center !important;
+    }
+    .org-card {
+      text-align: center !important;
+      align-items: center !important;
+    }
+
+    /* End-Info Closing Section Dimensions */
+    .end-info {
+      padding-top: clamp(48px, 6vw, 72px) !important;
+      padding-bottom: clamp(28px, 4vw, 42px) !important;
+      border-top: 1px solid var(--border) !important;
+    }
+    @media (max-width: 900px) {
+      .end-grid { grid-template-columns: 1fr !important; gap: 28px !important; text-align: center !important; justify-items: center !important; }
+      .end-logos { justify-content: center !important; }
+      .end-copy { margin-inline: auto !important; }
+      .end-links { align-items: center !important; }
+      .end-bottom { flex-direction: column !important; text-align: center !important; justify-content: center !important; }
+      .end-actions { justify-content: center !important; }
+    }
+
+    /* Admin Overlay stays full-screen scrollable above page */
+    #organizerMount:not(:empty) {
+      position: fixed;
+      top: var(--nav-height, 68px);
+      left: 0; right: 0; bottom: 0;
+      z-index: 96;
+      overflow-y: auto;
+      background: rgba(7, 8, 14, 0.97);
+    }
+
+    /* Clustrix Deep-Space Core zooms smoothly with scroll */
+    .space-clustrix-echo img {
+      will-change: transform, opacity;
+    }
+
+
+    /* ------------------------------------------------------------------
+       25. Minimal Section Transition Switch (Visible, Silky, Replayable)
+       ------------------------------------------------------------------ */
+    .zoom-stage > section {
+      position: relative !important;
+      transition:
+        opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 740ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+    .zoom-stage > section.sec-transition {
+      opacity: 0.22 !important;
+      transform: translate3d(0, 42px, 0) scale(0.955) !important;
+    }
+    .zoom-stage > section.sec-transition.sec-in-view {
+      opacity: 1 !important;
+      transform: translate3d(0, 0, 0) scale(1) !important;
+    }
+    /* Crisp glowing divider sweep + soft radial portal pulse between sections */
+    .zoom-stage > section.section-divider::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: min(820px, 86%);
+      height: 1.5px;
+      transform: translateX(-50%) scaleX(0);
+      transform-origin: center center;
+      background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.85) 35%, #e0f2fe 50%, rgba(129, 140, 248, 0.85) 65%, transparent);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.55);
+      transition: transform 820ms cubic-bezier(0.22, 1, 0.36, 1), opacity 600ms ease;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .zoom-stage > section.section-divider.sec-in-view::before {
+      transform: translateX(-50%) scaleX(1);
+      opacity: 1;
+    }
+    /* Subtle inner header glide for crisp section handoff */
+    .zoom-stage > section.sec-transition .section-header {
+      opacity: 0.35;
+      transform: translate3d(0, 20px, 0);
+      transition: opacity 640ms cubic-bezier(0.22, 1, 0.36, 1) 80ms, transform 680ms cubic-bezier(0.22, 1, 0.36, 1) 80ms;
+    }
+    .zoom-stage > section.sec-transition.sec-in-view .section-header {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+    /* Keep sticky tracks stage free of ancestor transform so position:sticky always works cleanly */
+    .zoom-stage > section#tracks.sec-transition,
+    .zoom-stage > section#tracks.sec-transition.sec-in-view {
+      transform: none !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .zoom-stage > section.sec-transition {
+        opacity: 1 !important;
+        transform: none !important;
+      }
+      .zoom-stage > section.section-divider::before {
+        display: none !important;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -2730,56 +3921,17 @@
     </div>
   </div>
 
-  <!-- Multi-Plane 3D Perspective Clustrix Background -->
-  <div class="ambient-bg" aria-hidden="true">
-    <div class="bg-3d-scene" id="bg3dScene">
-      <div class="ambient-mesh"></div>
-
-      <!-- Depth Plane 1: translateZ(-260px) -->
-      <div class="bg-plane plane-far" id="planeFar">
-        <div class="clustrix-layer-wrap">
-          <img
-            id="clustrixBgFar"
-            class="clustrix-bg-img"
-            alt=""
-            src="./assets/aistudio/Your_paragraph_text_20261222_132947_0000_97fd1493.png"
-            onerror="this.onerror=null;this.classList.add('no-invert');this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 256 256%22%3E%3Cpolygon points=%22128,16 226,72 226,184 128,240 30,184 30,72%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-width=%224%22/%3E%3C/svg%3E';"
-          />
-        </div>
-      </div>
-
-      <!-- Depth Plane 2: translateZ(-120px) -->
-      <div class="bg-plane plane-mid" id="planeMid">
-        <div class="clustrix-layer-wrap">
-          <img
-            id="clustrixBgMid"
-            class="clustrix-bg-img"
-            alt=""
-            src="./assets/aistudio/Your_paragraph_text_20261222_132947_0000_97fd1493.png"
-            onerror="this.onerror=null;this.classList.add('no-invert');this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 256 256%22%3E%3Cpolygon points=%22128,16 226,72 226,184 128,240 30,184 30,72%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-width=%224%22/%3E%3Ccircle cx=%22128%22 cy=%2296%22 r=%2216%22 fill=%22%23f3f5f9%22/%3E%3Ccircle cx=%2286%22 cy=%22160%22 r=%2213%22 fill=%22%2338bdf8%22/%3E%3Ccircle cx=%22170%22 cy=%22160%22 r=%2213%22 fill=%22%2338bdf8%22/%3E%3C/svg%3E';"
-          />
-          <div class="clustrix-scan"></div>
-        </div>
-      </div>
-
-      <!-- Depth Plane 3: translateZ(-40px) -->
-      <div class="bg-plane plane-near" id="planeNear">
-        <div class="clustrix-ring-3d"></div>
-        <div class="clustrix-ring-3d inner"></div>
-      </div>
-    </div>
-
-    <div class="ambient-particles">
-      <span class="ambient-node"></span>
-      <span class="ambient-node"></span>
-      <span class="ambient-node"></span>
-      <span class="ambient-node"></span>
-      <span class="ambient-node"></span>
-      <span class="ambient-node"></span>
-    </div>
-    <div class="ambient-vignette"></div>
-    <div class="ambient-grid" id="ambientGrid"></div>
+  <!-- 3D Deep-Space Particle Field & Scroll Zoom-In Clustrix Core -->
+  <canvas id="spaceCanvas" class="space-canvas" aria-hidden="true"></canvas>
+  <div class="space-clustrix-echo" aria-hidden="true">
+    <img
+      id="spaceClustrixEcho"
+      alt=""
+      src="./assets/aistudio/Your_paragraph_text_20261222_132947_0000_97fd1493.png"
+      onerror="this.onerror=null;this.classList.add('no-invert');this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 256 256%22%3E%3Cpolygon points=%22128,16 226,72 226,184 128,240 30,184 30,72%22 fill=%22none%22 stroke=%22%2338bdf8%22 stroke-width=%224%22/%3E%3Ccircle cx=%22128%22 cy=%2296%22 r=%2216%22 fill=%22%23f3f5f9%22/%3E%3Ccircle cx=%2286%22 cy=%22160%22 r=%2213%22 fill=%22%2338bdf8%22/%3E%3Ccircle cx=%22170%22 cy=%22160%22 r=%2213%22 fill=%22%2338bdf8%22/%3E%3C/svg%3E';"
+    />
   </div>
+  <div class="space-vignette" aria-hidden="true"></div>
 
   <!-- Top Scroll Progress Bar -->
   <div class="scroll-progress" aria-hidden="true">
@@ -2841,6 +3993,7 @@
   </div>
 
   <main class="page-content" id="top">
+    <div class="zoom-stage" id="zoomStage">
     <!-- 1. Hero Section -->
     <section class="hero" aria-label="HACKTRIX 2K27 Launch">
       <div class="hero-parallax-glow" id="heroGlow" aria-hidden="true"></div>
@@ -3031,7 +4184,7 @@
 
         <div class="tracks-stack-hint" aria-hidden="true">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
-          <span>Scroll down to slide tracks left · Click any card for details</span>
+          <span>Scroll down to slide tracks right to left · Click any card for details</span>
         </div>
       </div>
 
@@ -3227,7 +4380,7 @@
             <div class="org-grid-2">
               <div class="glass-card org-card">
                 <span class="org-role">Student Coordinator</span>
-                <div class="org-name">M. Rohit</div>
+                <div class="org-name">M. Ram</div>
                 <a class="org-phone" href="tel:+919963686126">9963686126</a>
               </div>
               <div class="glass-card org-card">
@@ -3238,28 +4391,10 @@
             </div>
           </div>
 
-          <!-- 2. Clustrix Club Leads -->
+          <!-- 2. Faculty Coordinators -->
           <div class="reveal delay-1">
             <div class="org-group-head">
               <span class="org-group-num">02</span>
-              <h3 class="org-group-title">Clustrix Club Leads</h3>
-            </div>
-            <div class="org-grid-2">
-              <div class="glass-card org-card">
-                <span class="org-role">President</span>
-                <div class="org-name">R. Laxmi Bhargavi</div>
-              </div>
-              <div class="glass-card org-card">
-                <span class="org-role">Vice President</span>
-                <div class="org-name">M. Ram</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 3. Faculty Coordinators -->
-          <div class="reveal delay-2">
-            <div class="org-group-head">
-              <span class="org-group-num">03</span>
               <h3 class="org-group-title">Faculty Coordinators</h3>
             </div>
             <div class="org-grid-2">
@@ -3273,46 +4408,9 @@
               </div>
             </div>
           </div>
-
-          <!-- 4. SPEC Authorities -->
-          <div class="reveal delay-3">
-            <div class="org-group-head">
-              <span class="org-group-num">04</span>
-              <h3 class="org-group-title">SPEC Authorities</h3>
-            </div>
-            <div class="org-grid-5">
-              <div class="glass-card org-card">
-                <span class="org-role">Chairman</span>
-                <div class="org-name">Sri. T. Bala Reddy</div>
-              </div>
-              <div class="glass-card org-card">
-                <span class="org-role">Secretary</span>
-                <div class="org-name">Sri. T.V. Reddy</div>
-              </div>
-              <div class="glass-card org-card">
-                <span class="org-role">Director</span>
-                <div class="org-name">Smt. T. Saroja Reddy</div>
-              </div>
-              <div class="glass-card org-card">
-                <span class="org-role">Director</span>
-                <div class="org-name">Sri. T. Anuraag Reddy</div>
-              </div>
-              <div class="glass-card org-card">
-                <span class="org-role">Principal</span>
-                <div class="org-name">Dr. K. Ventaka Rao</div>
-              </div>
-              <div class="glass-card org-card">
-                <span class="org-role">HoD</span>
-                <div class="org-name">Dr. P. Sruthi</div>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </section>
-
-    <!-- Strictly Organizer-Only Mount Point (empty unless ?mode=organizer is present) -->
-    <div id="organizerMount"></div>
 
     <!-- 7. FAQ Accordion -->
     <section id="faq" class="section-divider">
@@ -3487,7 +4585,118 @@
         </div>
       </div>
     </section>
+    </div><!-- /#zoomStage -->
   </main>
+
+  <!-- Right-edge Warp Waypoint HUD -->
+  <nav class="warp-hud" id="warpHud" aria-label="Section warp navigation"></nav>
+
+  <!-- Interactive Cyber Mascot (Clustrix Bot) -->
+  <div class="mascot-widget" id="hacktrixMascot" aria-label="HACKTRIX 2K27 mascot companion">
+    <div class="mascot-bubble" id="mascotBubble" role="status" aria-live="polite"></div>
+    <div class="mascot-row">
+      <button type="button" class="mascot-dismiss" id="mascotDismissBtn" aria-label="Hide mascot" title="Hide mascot">&times;</button>
+      <button type="button" class="mascot-btn" id="mascotBtn" aria-label="Interact with Clustrix Bot">
+        <span class="mascot-ring" aria-hidden="true"></span>
+        <span class="mascot-shadow" aria-hidden="true"></span>
+        <svg class="mascot-svg" id="mascotSvg" data-expr="normal" viewBox="0 0 72 78" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="botBody" x1="16" y1="18" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#1e293b" />
+              <stop offset="55%" stop-color="#0f172a" />
+              <stop offset="100%" stop-color="#020617" />
+            </linearGradient>
+            <linearGradient id="botRim" x1="14" y1="14" x2="58" y2="54" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#38bdf8" />
+              <stop offset="100%" stop-color="#818cf8" />
+            </linearGradient>
+            <radialGradient id="thrusterGlow" cx="50%" cy="0%" r="100%">
+              <stop offset="0%" stop-color="#e0f2fe" />
+              <stop offset="45%" stop-color="#38bdf8" />
+              <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <!-- Antenna -->
+          <line x1="36" y1="6" x2="36" y2="17" stroke="#64748b" stroke-width="2.4" stroke-linecap="round" />
+          <circle class="mascot-antenna-tip" cx="36" cy="5.5" r="4" fill="#38bdf8" />
+          <!-- Hover Thruster Plume -->
+          <ellipse class="mascot-thruster" cx="36" cy="64" rx="10" ry="12" fill="url(#thrusterGlow)" />
+          <!-- Left Fin -->
+          <path d="M16 40 C10 42 8 48 12 52 L17 47 Z" fill="#1e293b" stroke="#38bdf8" stroke-width="1.3" />
+          <!-- Right Waving Arm -->
+          <g class="mascot-arm-right">
+            <path d="M54 41 C61 37 64 29 61 25 C58 22 54 27 52 33" fill="#1e293b" stroke="#38bdf8" stroke-width="1.4" stroke-linecap="round" />
+            <circle cx="60.5" cy="24.5" r="2.6" fill="#38bdf8" />
+          </g>
+          <g class="mascot-head-group" id="mascotHead">
+          <!-- Chassis / Head -->
+          <rect x="16" y="16" width="40" height="33" rx="14" fill="url(#botBody)" stroke="url(#botRim)" stroke-width="2" />
+          <!-- Visor Screen -->
+          <rect x="21" y="23" width="30" height="17" rx="7" fill="#060b16" stroke="rgba(56,189,248,0.45)" stroke-width="1.2" />
+          <!-- Tracking Multi-Expression Eyes Group -->
+          <g id="mascotEyes">
+            <!-- normal -->
+            <g class="mascot-expr-layer expr-normal">
+              <rect class="mascot-eye" x="26" y="28" width="6.5" height="7.5" rx="3" fill="#38bdf8" />
+              <rect class="mascot-eye" x="39.5" y="28" width="6.5" height="7.5" rx="3" fill="#38bdf8" />
+              <circle cx="28" cy="30" r="1.2" fill="#ffffff" />
+              <circle cx="41.5" cy="30" r="1.2" fill="#ffffff" />
+            </g>
+            <!-- happy (^ ^) -->
+            <g class="mascot-expr-layer expr-happy">
+              <path d="M25.5 33.5 Q29.2 26.5 33 33.5" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" fill="none" />
+              <path d="M39 33.5 Q42.8 26.5 46.5 33.5" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" fill="none" />
+              <path d="M32 36.5 Q36 39.2 40 36.5" stroke="#7dd3fc" stroke-width="1.6" stroke-linecap="round" fill="none" />
+            </g>
+            <!-- wink -->
+            <g class="mascot-expr-layer expr-wink">
+              <rect x="26" y="28" width="6.5" height="7.5" rx="3" fill="#38bdf8" />
+              <circle cx="28" cy="30" r="1.2" fill="#ffffff" />
+              <path d="M39 32 Q42.8 27.5 46.5 32" stroke="#7dd3fc" stroke-width="2.6" stroke-linecap="round" fill="none" />
+              <path d="M33 36.5 Q36.5 38.8 40.5 35.8" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round" fill="none" />
+            </g>
+            <!-- excited (starry bright) -->
+            <g class="mascot-expr-layer expr-excited">
+              <polygon points="29.2,26.2 30.5,29.6 34,29.9 31.3,32.2 32.1,35.6 29.2,33.7 26.3,35.6 27.1,32.2 24.4,29.9 27.9,29.6" fill="#e8c468" />
+              <polygon points="42.8,26.2 44.1,29.6 47.6,29.9 44.9,32.2 45.7,35.6 42.8,33.7 39.9,35.6 40.7,32.2 38,29.9 41.5,29.6" fill="#e8c468" />
+            </g>
+            <!-- cool (cyber visor shades) -->
+            <g class="mascot-expr-layer expr-cool">
+              <rect x="23.5" y="28" width="11" height="6.8" rx="2.4" fill="#38bdf8" />
+              <rect x="37.5" y="28" width="11" height="6.8" rx="2.4" fill="#818cf8" />
+              <line x1="34.5" y1="30.5" x2="37.5" y2="30.5" stroke="#e0f2fe" stroke-width="2" />
+              <line x1="25.5" y1="29.8" x2="30.5" y2="32.8" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" opacity="0.8" />
+              <line x1="39.5" y1="29.8" x2="44.5" y2="32.8" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" opacity="0.8" />
+            </g>
+            <!-- surprised (O O) -->
+            <g class="mascot-expr-layer expr-surprised">
+              <circle cx="29.2" cy="31.5" r="4" stroke="#7dd3fc" stroke-width="2.2" fill="rgba(56,189,248,0.2)" />
+              <circle cx="42.8" cy="31.5" r="4" stroke="#7dd3fc" stroke-width="2.2" fill="rgba(56,189,248,0.2)" />
+              <circle cx="36" cy="37" r="1.7" fill="#38bdf8" />
+            </g>
+            <!-- focused (determined visor slits) -->
+            <g class="mascot-expr-layer expr-focused">
+              <path d="M25 29.5 L33.2 31.8 L32.2 34.4 L25 32.8 Z" fill="#34d399" />
+              <path d="M47 29.5 L38.8 31.8 L39.8 34.4 L47 32.8 Z" fill="#34d399" />
+            </g>
+            <!-- love (glowing cyan/rose hearts) -->
+            <g class="mascot-expr-layer expr-love">
+              <path d="M29.2 35.4 C25.2 32.6 25.2 27.8 29.2 30.2 C33.2 27.8 33.2 32.6 29.2 35.4 Z" fill="#fb7185" />
+              <path d="M42.8 35.4 C38.8 32.6 38.8 27.8 42.8 30.2 C46.8 27.8 46.8 32.6 42.8 35.4 Z" fill="#fb7185" />
+            </g>
+          </g>
+          </g><!-- /#mascotHead -->
+          <!-- Lower Torso / Reactor Core -->
+          <path d="M23 49 H49 L45 59 H27 Z" fill="#0f172a" stroke="url(#botRim)" stroke-width="1.5" stroke-linejoin="round" />
+          <circle cx="36" cy="54" r="3.4" fill="#38bdf8" />
+          <circle cx="36" cy="54" r="1.4" fill="#e0f2fe" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Strictly Organizer-Only Mount Point (renders overlay above pinned viewport once authenticated) -->
+  <div id="organizerMount"></div>
 
   <!-- Admin Login Modal (Password verified exclusively server-side in Google Apps Script) -->
   <div class="modal-backdrop" id="adminLoginModal" role="dialog" aria-modal="true" aria-labelledby="adminLoginTitle" aria-hidden="true">
@@ -4338,65 +5547,207 @@
 
 
       /* ----------------------------------------------------------------
-         3. 3D Multi-Plane Scroll Parallax + Pointer Tilt + Scroll Bar
+         3. 3D Deep-Space Particle Field & Scroll Zoom-In Camera Engine
          ---------------------------------------------------------------- */
       const scrollFill = document.getElementById("scrollProgressFill");
       const siteHeader = document.getElementById("siteHeader");
-      const bg3dScene = document.getElementById("bg3dScene");
-      const planeFar = document.getElementById("planeFar");
-      const planeMid = document.getElementById("planeMid");
-      const planeNear = document.getElementById("planeNear");
-      const ambientGrid = document.getElementById("ambientGrid");
-      const heroGlow = document.getElementById("heroGlow");
-      const heroOrbit = document.getElementById("heroOrbit");
+      const spaceCanvas = document.getElementById("spaceCanvas");
+      const spaceEcho = document.getElementById("spaceClustrixEcho");
 
       let pointerX = 0;
       let pointerY = 0;
-      let scrollTicking = false;
+      let smoothPointerX = 0;
+      let smoothPointerY = 0;
+      let warpProgress = 0;
+      let targetCameraZ = 0;
+      let smoothCameraZ = 0;
+      let lastCameraZ = 0;
+      let spaceVel = 0;
 
-      function applyParallax() {
-        const scrollTop = window.scrollY || document.documentElement.scrollTop;
-        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-        const progress = Math.min(1, Math.max(0, scrollTop / maxScroll));
+      // 3D Starfield + Nebula Motes + Hexagonal Depth Portal Rings
+      const spaceCtx = spaceCanvas ? spaceCanvas.getContext("2d") : null;
+      const SPACE_DEPTH = 1800;
+      const STAR_COUNT = window.innerWidth < 700 ? 210 : 380;
+      const stars3D = [];
+      const portalRings3D = [];
+      const palette3D = ["#e0f2fe", "#7dd3fc", "#38bdf8", "#818cf8", "#a5b4fc", "#ffffff"];
 
-        if (scrollFill) scrollFill.style.transform = `scaleX(${progress.toFixed(4)})`;
-        if (siteHeader) siteHeader.classList.toggle("scrolled", scrollTop > 24);
-
-        if (!prefersReducedMotion) {
-          const rotX = (-pointerY * 5 + (progress - 0.5) * 6).toFixed(2);
-          const rotY = (pointerX * 6 + Math.sin(progress * Math.PI) * 4).toFixed(2);
-          if (bg3dScene) bg3dScene.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
-          if (planeFar) planeFar.style.transform = `translateZ(-260px) scale(1.26) translate3d(${(pointerX * -14).toFixed(1)}px, ${Math.round(-progress * 80)}px, 0)`;
-          if (planeMid) planeMid.style.transform = `translateZ(-120px) scale(1.1) translate3d(${(pointerX * 16).toFixed(1)}px, ${Math.round(-progress * 130)}px, 0)`;
-          if (planeNear) planeNear.style.transform = `translateZ(-40px) scale(1.03) translate3d(${(pointerX * 24).toFixed(1)}px, ${Math.round(-progress * 185)}px, 0)`;
-          if (ambientGrid) ambientGrid.style.transform = `translate3d(0, ${Math.round(scrollTop * 0.05)}px, 0)`;
-
-          if (scrollTop < window.innerHeight * 1.45) {
-            if (heroGlow) heroGlow.style.transform = `translate3d(-50%, ${Math.round(scrollTop * 0.22)}px, 0)`;
-            if (heroOrbit) heroOrbit.style.transform = `translate3d(-50%, calc(-52% + ${Math.round(scrollTop * 0.14)}px), 0) rotate(${(scrollTop * 0.03).toFixed(2)}deg)`;
-          }
+      function initSpaceField() {
+        stars3D.length = 0;
+        for (let i = 0; i < STAR_COUNT; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const dist = Math.pow(Math.random(), 0.65) * 1450 + 55;
+          stars3D.push({
+            x: Math.cos(angle) * dist,
+            y: Math.sin(angle) * dist,
+            z: Math.random() * SPACE_DEPTH,
+            size: Math.random() * 2.1 + 0.55,
+            color: palette3D[i % palette3D.length],
+            alpha: Math.random() * 0.6 + 0.35
+          });
         }
-        scrollTicking = false;
+        portalRings3D.length = 0;
+        for (let i = 0; i < 8; i++) {
+          portalRings3D.push({
+            z: (i / 8) * SPACE_DEPTH,
+            radius: 340 + (i % 3) * 130,
+            rotOffset: i * 0.42,
+            color: i % 2 === 0 ? "rgba(56, 189, 248," : "rgba(129, 140, 248,"
+          });
+        }
       }
 
-      window.addEventListener("scroll", () => {
-        if (!scrollTicking) {
-          window.requestAnimationFrame(applyParallax);
-          scrollTicking = true;
-        }
-      }, { passive: true });
+      let spaceW = 0, spaceH = 0;
+      function resizeSpaceCanvas() {
+        if (!spaceCanvas || !spaceCtx) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        spaceW = window.innerWidth;
+        spaceH = window.innerHeight;
+        spaceCanvas.width = Math.round(spaceW * dpr);
+        spaceCanvas.height = Math.round(spaceH * dpr);
+        spaceCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
 
+      function renderSpaceFrame(now) {
+        if (!spaceCtx || !spaceW || !spaceH) return;
+        smoothPointerX += (pointerX - smoothPointerX) * 0.06;
+        smoothPointerY += (pointerY - smoothPointerY) * 0.06;
+
+        // 3D space camera zooms forward in sync with scroll (reverses smoothly on scroll up)
+        targetCameraZ = warpProgress * 4200;
+        smoothCameraZ += (targetCameraZ - smoothCameraZ) * 0.14;
+        const rawVel = smoothCameraZ - lastCameraZ;
+        lastCameraZ = smoothCameraZ;
+        spaceVel += (rawVel - spaceVel) * 0.18;
+        const absVel = Math.min(85, Math.abs(spaceVel));
+
+        // Subtle ambient forward drift so space always breathes gently
+        const driftZ = prefersReducedMotion ? 0 : (now * 0.025);
+        const totalCamZ = smoothCameraZ + driftZ;
+
+        // Deep cosmos backdrop + subtle nebula clouds
+        const cx = spaceW * 0.5 - smoothPointerX * 36;
+        const cy = spaceH * 0.5 - smoothPointerY * 28;
+        const fov = Math.min(spaceW, spaceH) * 0.72 + 180;
+
+        spaceCtx.clearRect(0, 0, spaceW, spaceH);
+        const g1 = spaceCtx.createRadialGradient(cx * 0.7, cy * 0.55, 0, cx * 0.7, cy * 0.55, spaceW * 0.55);
+        g1.addColorStop(0, "rgba(56, 189, 248, 0.11)");
+        g1.addColorStop(1, "rgba(56, 189, 248, 0)");
+        spaceCtx.fillStyle = g1;
+        spaceCtx.fillRect(0, 0, spaceW, spaceH);
+
+        const g2 = spaceCtx.createRadialGradient(spaceW - cx * 0.6, cy * 1.15, 0, spaceW - cx * 0.6, cy * 1.15, spaceW * 0.5);
+        g2.addColorStop(0, "rgba(129, 140, 248, 0.1)");
+        g2.addColorStop(1, "rgba(129, 140, 248, 0)");
+        spaceCtx.fillStyle = g2;
+        spaceCtx.fillRect(0, 0, spaceW, spaceH);
+
+        // Rotating 3D wireframe hexagonal tunnel portals synced to camera Z
+        const spinBase = now * 0.00018 + warpProgress * 1.8;
+        for (let r = 0; r < portalRings3D.length; r++) {
+          const ring = portalRings3D[r];
+          let z = (ring.z - totalCamZ) % SPACE_DEPTH;
+          if (z < 1) z += SPACE_DEPTH;
+          const scale = fov / z;
+          const rad = ring.radius * scale;
+          if (rad < 16 || rad > Math.max(spaceW, spaceH) * 1.6) continue;
+          const fade = Math.min(1, (SPACE_DEPTH - z) / 520) * Math.min(1, z / 220);
+          const alpha = (0.14 * fade + (absVel / 90) * 0.08 * fade).toFixed(3);
+          spaceCtx.beginPath();
+          for (let s = 0; s <= 6; s++) {
+            const ang = (s / 6) * Math.PI * 2 + spinBase + ring.rotOffset;
+            const px = cx + Math.cos(ang) * rad;
+            const py = cy + Math.sin(ang) * rad * 0.92;
+            if (s === 0) spaceCtx.moveTo(px, py);
+            else spaceCtx.lineTo(px, py);
+          }
+          spaceCtx.strokeStyle = ring.color + alpha + ")";
+          spaceCtx.lineWidth = Math.max(0.8, Math.min(2.2, scale * 1.4));
+          spaceCtx.stroke();
+        }
+
+        // 3D Star particles + scroll-velocity warp streaks
+        for (let i = 0; i < stars3D.length; i++) {
+          const s = stars3D[i];
+          let z = (s.z - totalCamZ) % SPACE_DEPTH;
+          if (z < 1) z += SPACE_DEPTH;
+          const k = fov / z;
+          const sx = cx + s.x * k;
+          const sy = cy + s.y * k;
+          if (sx < -60 || sx > spaceW + 60 || sy < -60 || sy > spaceH + 60) continue;
+
+          const depthFade = Math.min(1, (SPACE_DEPTH - z) / 420);
+          const rad = Math.max(0.6, Math.min(4.2, s.size * k * 1.25));
+          const streak = absVel * 0.85 + 1.2;
+
+          if (absVel > 1.4) {
+            let zPrev = z + Math.min(260, streak * 2.4);
+            const kPrev = fov / zPrev;
+            const px = cx + s.x * kPrev;
+            const py = cy + s.y * kPrev;
+            spaceCtx.beginPath();
+            spaceCtx.moveTo(px, py);
+            spaceCtx.lineTo(sx, sy);
+            spaceCtx.strokeStyle = s.color;
+            spaceCtx.globalAlpha = Math.min(0.95, s.alpha * depthFade);
+            spaceCtx.lineWidth = Math.max(0.7, rad * 0.78);
+            spaceCtx.stroke();
+          } else {
+            spaceCtx.beginPath();
+            spaceCtx.arc(sx, sy, rad, 0, Math.PI * 2);
+            spaceCtx.fillStyle = s.color;
+            spaceCtx.globalAlpha = Math.min(0.95, s.alpha * depthFade);
+            spaceCtx.fill();
+          }
+        }
+        spaceCtx.globalAlpha = 1;
+
+        // Subtle pulsing Clustrix emblem zooming deeper/closer in sync with scroll
+        if (spaceEcho) {
+          const cycle = (warpProgress * 2.4) % 1;
+          const echoScale = 0.58 + cycle * 1.95;
+          const echoAlpha = Math.sin(cycle * Math.PI) * 0.14;
+          const tx = (-smoothPointerX * 22).toFixed(1);
+          const ty = (-smoothPointerY * 18).toFixed(1);
+          spaceEcho.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${echoScale.toFixed(3)}) rotate(${(warpProgress * 18 - 9).toFixed(2)}deg)`;
+          spaceEcho.style.opacity = Math.max(0.02, echoAlpha).toFixed(3);
+        }
+
+        if (!prefersReducedMotion && !document.hidden) requestAnimationFrame(renderSpaceFrame);
+      }
+
+      initSpaceField();
+      resizeSpaceCanvas();
+      window.addEventListener("resize", resizeSpaceCanvas, { passive: true });
+      if (spaceCtx) {
+        if (prefersReducedMotion) renderSpaceFrame(0);
+        else {
+          requestAnimationFrame(renderSpaceFrame);
+          document.addEventListener("visibilitychange", () => {
+            if (!document.hidden) requestAnimationFrame(renderSpaceFrame);
+          });
+        }
+      }
+
+      function updateChromeFromScroll() {
+        const scrollTop = window.scrollY || document.documentElement.scrollTop;
+        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        if (!window.__zoomModeActive) {
+          warpProgress = Math.min(1, Math.max(0, scrollTop / maxScroll));
+        }
+        if (scrollFill) scrollFill.style.transform = `scaleX(${warpProgress.toFixed(4)})`;
+        if (siteHeader) siteHeader.classList.toggle("scrolled", scrollTop > 24);
+      }
+
+      window.addEventListener("scroll", updateChromeFromScroll, { passive: true });
       if (!prefersReducedMotion && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
         window.addEventListener("pointermove", (e) => {
           pointerX = (e.clientX / window.innerWidth - 0.5) * 2;
           pointerY = (e.clientY / window.innerHeight - 0.5) * 2;
-          if (!scrollTicking) {
-            window.requestAnimationFrame(applyParallax);
-            scrollTicking = true;
-          }
         }, { passive: true });
       }
-      applyParallax();
+      updateChromeFromScroll();
 
       /* ----------------------------------------------------------------
          4. Scroll Reveals (IntersectionObserver + Safety Timeout)
@@ -4427,6 +5778,7 @@
       const navSections = ["about", "prizes", "tracks", "schedule", "organizers", "faq"];
       const navLinks = Array.from(document.querySelectorAll(".nav-link, .mobile-nav-link"));
       function updateActiveNav() {
+        if (window.__zoomModeActive) return;
         const scrollPos = (window.scrollY || document.documentElement.scrollTop) + 140;
         let activeId = "";
         navSections.forEach((id) => {
@@ -4551,6 +5903,7 @@
       if ("IntersectionObserver" in window && !prefersReducedMotion) {
         const counterObs = new IntersectionObserver((entries) => {
           entries.forEach((entry) => {
+            if (window.__zoomModeActive) return;
             if (entry.isIntersecting) {
               animateSingleCounter(entry.target);
             } else {
@@ -4663,13 +6016,15 @@
       }
 
       // Scroll-linked horizontal leftward glide for Track cards
+      // Horizontal RIGHT -> LEFT glide driven by vertical scroll (row: Track 01 -> 02 -> 03 -> 04 slide leftward)
       function updateStackingCards() {
         if (!tracksRunway || !tracksGrid || !tracksViewport || !tracksStage) return;
         const visible = trackCards.filter((c) => !c.hidden);
         if (prefersReducedMotion || tracksIsFiltered || visible.length <= 1 || tracksMaxShift <= 0) {
+          tracksGrid.style.transform = "none";
           visible.forEach((c) => {
             c.style.transform = "";
-            c.style.opacity = "";
+            c.style.filter = "none";
             c.classList.remove("is-active-slide");
           });
           return;
@@ -4681,8 +6036,9 @@
         const rawProgress = (navHeight - runwayRect.top) / scrollable;
         const progress = Math.min(1, Math.max(0, rawProgress));
 
-        const shiftX = progress * tracksMaxShift;
-        tracksGrid.style.transform = `translate3d(${-shiftX.toFixed(2)}px, 0, 0)`;
+        // Start at 0 (Track 01 visible), glide LEFT to -maxShift (Track 04 visible)
+        const translateX = -tracksMaxShift * progress;
+        tracksGrid.style.transform = `translate3d(${translateX.toFixed(2)}px, 0, 0)`;
 
         if (tracksProgressFill) {
           tracksProgressFill.style.transform = `scaleX(${Math.max(0.06, progress).toFixed(4)})`;
@@ -4701,23 +6057,20 @@
         if (tracksNextBtn) tracksNextBtn.disabled = activeIdx >= visible.length - 1;
         tracksDots.forEach((dot, i) => dot.classList.toggle("active", i === activeIdx));
 
-        // Subtle horizontal depth scale, opacity & lift curve based on distance from viewport center
         const vpRect = tracksViewport.getBoundingClientRect();
-        const vpCenter = vpRect.left + vpRect.width * 0.48;
+        const vpCenter = vpRect.left + vpRect.width * 0.5;
         visible.forEach((card, i) => {
           const cRect = card.getBoundingClientRect();
           const cCenter = cRect.left + cRect.width * 0.5;
-          const distNorm = Math.min(1.4, Math.abs(cCenter - vpCenter) / Math.max(1, vpRect.width * 0.72));
-          const scale = 1 - Math.min(0.08, distNorm * 0.065);
-          const opacity = Math.max(0.56, 1 - distNorm * 0.36);
-          const tiltY = Math.max(-5, Math.min(5, ((cCenter - vpCenter) / Math.max(1, vpRect.width)) * 9));
-          card.style.transform = `perspective(1000px) rotateY(${(-tiltY).toFixed(2)}deg) scale(${scale.toFixed(4)})`;
-          card.style.opacity = opacity.toFixed(3);
+          const distNorm = Math.min(1.2, Math.abs(cCenter - vpCenter) / Math.max(1, vpRect.width * 0.78));
+          const sc = 1 - Math.min(0.07, distNorm * 0.055);
+          card.style.transform = `translate3d(0, 0, 0) scale(${sc.toFixed(4)})`;
+          card.style.filter = "none";
           card.classList.toggle("is-active-slide", i === activeIdx);
         });
       }
 
-      function scrollToTrackIndex(idx) {
+      let scrollToTrackIndex = function (idx) {
         const visible = trackCards.filter((c) => !c.hidden);
         if (!tracksRunway || !tracksStage || visible.length <= 1 || tracksIsFiltered) return;
         const clamped = Math.min(visible.length - 1, Math.max(0, idx));
@@ -4755,6 +6108,9 @@
           if (tracksRunway) tracksRunway.classList.toggle("is-filtered", tracksIsFiltered);
           measureTracksRunway();
           updateStackingCards();
+          if (typeof window.__refreshZoomInnerScroll === "function") {
+            setTimeout(() => window.__refreshZoomInnerScroll("tracks"), 40);
+          }
         });
       });
 
@@ -4897,6 +6253,9 @@
           blockDay2.classList.toggle("active", mode === "day2" || mode === "all");
           blockMilestones.classList.toggle("active", mode === "milestones" || mode === "all");
           animateRails();
+          if (typeof window.__refreshZoomInnerScroll === "function") {
+            setTimeout(() => window.__refreshZoomInnerScroll("schedule"), 60);
+          }
         });
       });
       animateRails();
@@ -4915,6 +6274,9 @@
           if (willOpen) {
             item.classList.add("open");
             trigger.setAttribute("aria-expanded", "true");
+          }
+          if (typeof window.__refreshZoomInnerScroll === "function") {
+            setTimeout(() => window.__refreshZoomInnerScroll("faq"), 280);
           }
         });
       });
@@ -5456,6 +6818,7 @@
         adminSessionPassword = "";
         adminTeamsCache = [];
         if (organizerMount) organizerMount.innerHTML = "";
+        document.body.classList.remove("admin-overlay-open");
         if (openAdminLoginBtn) openAdminLoginBtn.textContent = "Admin Login";
       }
 
@@ -5464,6 +6827,7 @@
         adminTeamsCache = Array.isArray(initialTeams) ? initialTeams : [];
         organizerMount.innerHTML = "";
         organizerMount.appendChild(adminDashboardTemplate.content.cloneNode(true));
+        document.body.classList.add("admin-overlay-open");
         if (openAdminLoginBtn) openAdminLoginBtn.textContent = "Admin Panel";
 
         const refreshBtn = document.getElementById("adminRefreshBtn");
@@ -5940,6 +7304,570 @@
       /* ----------------------------------------------------------------
          13. Back to Top
          ---------------------------------------------------------------- */
+
+      /* ----------------------------------------------------------------
+         14. GSAP ScrollTrigger Pinned Viewport Zoom-Portal Engine
+         ---------------------------------------------------------------- */
+      const zoomStage = document.getElementById("zoomStage");
+      const warpHud = document.getElementById("warpHud");
+      const zoomSectionMeta = [
+        { key: "hero", label: "Launch", nav: "" },
+        { key: "about", label: "About", nav: "about" },
+        { key: "prizes", label: "Prizes", nav: "prizes" },
+        { key: "tracks", label: "Tracks", nav: "tracks" },
+        { key: "schedule", label: "Schedule", nav: "schedule" },
+        { key: "organizers", label: "Organizers", nav: "organizers" },
+        { key: "faq", label: "FAQ", nav: "faq" },
+        { key: "cta", label: "Register", nav: "" },
+        { key: "end-info", label: "Venue", nav: "" }
+      ];
+
+      const mascotMsgsBySection = {
+        hero: "Welcome to <strong>HACKTRIX 2K27</strong>! Scroll down to warp through space.",
+        about: "<strong>24 hours</strong>, 70 teams max, Clustrix × Onyx Edutech!",
+        prizes: "<strong>₹60,000</strong> prize pool waiting for the boldest builders!",
+        tracks: "Keep scrolling to slide through all <strong>4 Tracks</strong> — tap any card for details.",
+        schedule: "<strong>19–20 Feb 2027</strong>: full 24-hr sprint timeline ahead!",
+        organizers: "Meet the student & faculty coordinators behind HACKTRIX 2K27!",
+        faq: "Scroll through all <strong>FAQs</strong> before registering your team!",
+        cta: "Slots fill fast! Register your 3–4 member team now.",
+        "end-info": "See you at <strong>SPEC, Maisammaguda</strong> on Feb 19!"
+      };
+
+      const mascotBtn = document.getElementById("mascotBtn");
+      const mascotWidget = document.getElementById("hacktrixMascot");
+      const mascotBubble = document.getElementById("mascotBubble");
+      const mascotDismissBtn = document.getElementById("mascotDismissBtn");
+      const mascotEyes = document.getElementById("mascotEyes");
+      let mascotBubbleTimer = null;
+      let mascotTipIndex = 0;
+      const mascotClickTips = [
+        "Beep boop! <strong>19–20 Feb 2027</strong> · 09:00 AM IST sharp!",
+        "Teams of <strong>3 (₹1,197)</strong> or <strong>4 (₹1,596)</strong> — max 70 teams!",
+        "Scroll up anytime to rewind the 3D warp transition!",
+        "Click <strong>Explore Tracks</strong> to pick your challenge arena!"
+      ];
+
+      function showMascotMessage(htmlMsg, ms = 3600) {
+        if (!mascotBubble || !mascotWidget || mascotWidget.classList.contains("is-hidden")) return;
+        mascotBubble.innerHTML = htmlMsg;
+        mascotBubble.classList.add("show");
+        if (mascotBubbleTimer) clearTimeout(mascotBubbleTimer);
+        mascotBubbleTimer = setTimeout(() => mascotBubble.classList.remove("show"), ms);
+      }
+
+      const mascotSvg = document.getElementById("mascotSvg");
+      const MASCOT_EXPRESSIONS = ["normal", "happy", "wink", "excited", "cool", "surprised", "focused", "love"];
+      let currentExpr = "normal";
+      let exprTimer = null;
+
+      function setMascotExpression(nextExpr) {
+        if (!mascotSvg) return;
+        const pick = nextExpr || MASCOT_EXPRESSIONS[Math.floor(Math.random() * MASCOT_EXPRESSIONS.length)];
+        currentExpr = pick;
+        mascotSvg.dataset.expr = pick;
+      }
+
+      function scheduleRandomExpression() {
+        if (prefersReducedMotion) return;
+        if (exprTimer) clearTimeout(exprTimer);
+        const delay = 2600 + Math.random() * 2200;
+        exprTimer = setTimeout(() => {
+          let pool = MASCOT_EXPRESSIONS.filter((e) => e !== currentExpr);
+          setMascotExpression(pool[Math.floor(Math.random() * pool.length)]);
+          scheduleRandomExpression();
+        }, delay);
+      }
+      scheduleRandomExpression();
+
+      if (mascotBtn) {
+        mascotBtn.addEventListener("click", () => {
+          mascotBtn.classList.remove("boost");
+          void mascotBtn.offsetWidth;
+          mascotBtn.classList.add("boost");
+          const party = ["happy", "excited", "love", "cool", "wink"];
+          setMascotExpression(party[mascotTipIndex % party.length]);
+          showMascotMessage(mascotClickTips[mascotTipIndex % mascotClickTips.length], 4200);
+          mascotTipIndex++;
+        });
+      }
+      if (mascotDismissBtn && mascotWidget) {
+        mascotDismissBtn.addEventListener("click", () => {
+          mascotWidget.classList.add("is-hidden");
+        });
+      }
+
+      // Smooth spring-damped cursor-following robot companion (desktop/laptop follow, tablet/mobile safe dock, pauses when hidden)
+      const mascotHead = document.getElementById("mascotHead");
+      if (mascotWidget && !prefersReducedMotion) {
+        let isTouchDock = window.innerWidth <= 768;
+        let mTargetX = window.innerWidth - 118;
+        let mTargetY = window.innerHeight - 134;
+        let mCurX = mTargetX;
+        let mCurY = mTargetY;
+        let mVelX = 0;
+        let mVelY = 0;
+        let cursorX = window.innerWidth * 0.5;
+        let cursorY = window.innerHeight * 0.5;
+        let lastMoveTime = 0;
+        let mascotRafId = null;
+
+        function applyMascotDockMode() {
+          isTouchDock = window.innerWidth <= 768;
+          mascotWidget.classList.toggle("touch-dock", isTouchDock);
+          if (!isTouchDock) {
+            mTargetX = Math.max(14, Math.min(window.innerWidth - 104, mTargetX));
+            mTargetY = Math.max(78, Math.min(window.innerHeight - 114, mTargetY));
+          }
+        }
+        applyMascotDockMode();
+        window.addEventListener("resize", applyMascotDockMode, { passive: true });
+
+        function onCursorMove(e) {
+          if (!e || typeof e.clientX !== "number") return;
+          if (e.pointerType === "touch") return;
+          cursorX = e.clientX;
+          cursorY = e.clientY;
+          if (isTouchDock) return;
+
+          // Keep safe offset from cursor so mascot accompanies without blocking clicks
+          const offsetX = e.clientX > window.innerWidth - 196 ? -124 : 52;
+          const offsetY = e.clientY > window.innerHeight - 176 ? -114 : 30;
+          mTargetX = Math.max(14, Math.min(window.innerWidth - 104, e.clientX + offsetX));
+          mTargetY = Math.max(78, Math.min(window.innerHeight - 114, e.clientY + offsetY));
+
+          const nowT = performance.now();
+          const speed = Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0);
+          if (nowT - lastMoveTime > 950 && speed > 36) {
+            setMascotExpression(Math.random() > 0.45 ? "excited" : "surprised");
+            lastMoveTime = nowT;
+          }
+        }
+        window.addEventListener("pointermove", onCursorMove, { passive: true });
+        window.addEventListener("mousemove", onCursorMove, { passive: true });
+
+        function tickMascotFollow(now) {
+          mascotRafId = null;
+          if (document.hidden || mascotWidget.classList.contains("is-hidden")) return;
+
+          if (!isTouchDock) {
+            // Smooth spring-damper physics for natural gliding movement
+            const dx = mTargetX - mCurX;
+            const dy = mTargetY - mCurY;
+            mVelX = mVelX * 0.78 + dx * 0.042;
+            mVelY = mVelY * 0.78 + dy * 0.042;
+            mCurX += mVelX;
+            mCurY += mVelY;
+
+            // Gentle floating breath + directional banking tilt
+            const floatY = Math.sin(now * 0.0028) * 5;
+            const bankTilt = Math.max(-14, Math.min(14, mVelX * 1.15));
+            mascotWidget.style.transform = `translate3d(${mCurX.toFixed(1)}px, ${(mCurY + floatY).toFixed(1)}px, 0) rotate(${bankTilt.toFixed(2)}deg)`;
+
+            // Cursor-aware head orientation & eye tracking
+            const relX = cursorX - (mCurX + 36);
+            const relY = cursorY - (mCurY + 42);
+            if (mascotEyes) {
+              const ex = Math.max(-3.3, Math.min(3.3, relX / 72));
+              const ey = Math.max(-2.5, Math.min(2.5, relY / 72));
+              mascotEyes.setAttribute("transform", `translate(${ex.toFixed(2)}, ${ey.toFixed(2)})`);
+            }
+            if (mascotHead) {
+              const headRot = Math.max(-10, Math.min(10, relX / 26));
+              const headY = Math.max(-2.2, Math.min(2.2, relY / 90));
+              mascotHead.style.transform = `translate3d(0, ${headY.toFixed(2)}px, 0) rotate(${headRot.toFixed(2)}deg)`;
+            }
+          }
+          mascotRafId = requestAnimationFrame(tickMascotFollow);
+        }
+        function startMascotLoop() {
+          if (!mascotRafId && !document.hidden && !mascotWidget.classList.contains("is-hidden")) {
+            mascotRafId = requestAnimationFrame(tickMascotFollow);
+          }
+        }
+        document.addEventListener("visibilitychange", startMascotLoop);
+        startMascotLoop();
+      } else if (mascotWidget) {
+        mascotWidget.classList.add("touch-dock");
+      }
+      setTimeout(() => showMascotMessage(mascotMsgsBySection.hero, 4200), 1900);
+
+      // Wrap each direct <section> inside #zoomStage into .zoom-slide > .zoom-slide-inner
+      let zoomSlides = [];
+      let zoomMasterST = null;
+      let zoomMasterTl = null;
+      let zoomAnchors = {}; // key -> progress 0..1 where section is settled at scale:1
+      let activeZoomKey = "hero";
+      let zoomTotalScroll = 0;
+
+      function prepareZoomSlides() {
+        if (!zoomStage) return;
+        const rawSections = Array.from(zoomStage.children).filter((el) => el.tagName === "SECTION");
+        zoomSlides = rawSections.map((sec, idx) => {
+          const meta = zoomSectionMeta[idx] || { key: sec.id || ("sec-" + idx), label: sec.id || "Section", nav: sec.id || "" };
+          sec.classList.add("zoom-slide");
+          sec.dataset.zoomKey = meta.key;
+
+          let inner = sec.querySelector(":scope > .zoom-slide-inner");
+          if (!inner) {
+            inner = document.createElement("div");
+            inner.className = "zoom-slide-inner";
+            while (sec.firstChild) inner.appendChild(sec.firstChild);
+            sec.appendChild(inner);
+          }
+          return { el: sec, inner, meta, idx };
+        });
+
+        // Build right-edge warp waypoint dots
+        if (warpHud) {
+          warpHud.innerHTML = "";
+          zoomSlides.forEach((s) => {
+            const dot = document.createElement("button");
+            dot.type = "button";
+            dot.className = "warp-dot" + (s.idx === 0 ? " active" : "");
+            dot.dataset.label = s.meta.label;
+            dot.dataset.zoomTarget = s.meta.key;
+            dot.setAttribute("aria-label", "Jump to " + s.meta.label);
+            dot.addEventListener("click", () => scrollToZoomSection(s.meta.key));
+            warpHud.appendChild(dot);
+          });
+        }
+      }
+
+      function scrollToZoomSection(key) {
+        if (!window.__zoomModeActive || !zoomMasterST) {
+          const target = key === "hero" ? document.getElementById("top") : document.getElementById(key);
+          if (target) target.scrollIntoView({ behavior: "smooth" });
+          return;
+        }
+        const prog = zoomAnchors[key];
+        if (typeof prog !== "number") return;
+        const y = zoomMasterST.start + prog * (zoomMasterST.end - zoomMasterST.start);
+        window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+      }
+
+      function triggerSectionCounters(key) {
+        if (key === "about") {
+          document.querySelectorAll("#statsSection [data-counter], #statsSection [data-counter-range]").forEach(animateSingleCounter);
+        } else if (key === "prizes") {
+          document.querySelectorAll("#prizes [data-counter]").forEach(animateSingleCounter);
+        } else {
+          // Reset counters when away so they animate dynamically again on return
+          if (key !== "about") {
+            document.querySelectorAll("#statsSection [data-counter], #statsSection [data-counter-range]").forEach(resetSingleCounter);
+          }
+          if (key !== "prizes") {
+            document.querySelectorAll("#prizes [data-counter]").forEach(resetSingleCounter);
+          }
+        }
+      }
+
+      function syncActiveZoomUI(key, innerSchedulePct, tracksPct) {
+        if (key !== activeZoomKey) {
+          activeZoomKey = key;
+          const meta = zoomSectionMeta.find((m) => m.key === key) || {};
+          // Active nav link
+          navLinks.forEach((link) => {
+            link.classList.toggle("active", Boolean(meta.nav && link.dataset.section === meta.nav));
+          });
+          // Active warp HUD dot
+          if (warpHud) {
+            warpHud.querySelectorAll(".warp-dot").forEach((d) => {
+              d.classList.toggle("active", d.dataset.zoomTarget === key);
+            });
+          }
+          // Dynamic number count-up on zoom arrival
+          triggerSectionCounters(key);
+          // Mascot reactive comment
+          if (mascotMsgsBySection[key] && key !== "hero") {
+            showMascotMessage(mascotMsgsBySection[key], 3400);
+          }
+        }
+
+        // Drive flowing schedule beam from schedule inner scroll progress
+        if (typeof innerSchedulePct === "number") {
+          const blocks = Array.from(document.querySelectorAll("#schedule .schedule-block.active"));
+          blocks.forEach((block) => {
+            const wrap = block.querySelector(".timeline-wrap");
+            const bar = block.querySelector(".schedule-flow-bar");
+            if (!wrap) return;
+            wrap.style.setProperty("--flow-pct", innerSchedulePct.toFixed(4));
+            wrap.style.setProperty("--rail-h", Math.round(wrap.offsetHeight || 520) + "px");
+            if (bar) bar.style.setProperty("--flow-pct", innerSchedulePct.toFixed(4));
+            const items = Array.from(wrap.querySelectorAll(".timeline-item"));
+            const activeIdx = Math.min(items.length - 1, Math.floor(innerSchedulePct * items.length));
+            items.forEach((item, idx) => {
+              item.classList.toggle("flow-passed", idx <= activeIdx);
+              item.classList.toggle("flow-active", idx === activeIdx);
+            });
+          });
+        }
+
+        // Drive horizontal scroll-left glide for Track cards inside the pinned #tracks phase
+        if (typeof tracksPct === "number" && !tracksIsFiltered && tracksGrid && tracksViewport) {
+          const visible = trackCards.filter((c) => !c.hidden);
+          if (visible.length > 1) {
+            const maxShift = Math.max(0, tracksGrid.scrollWidth - tracksViewport.clientWidth);
+            const shiftX = tracksPct * maxShift;
+            tracksGrid.style.transform = `translate3d(${-shiftX.toFixed(2)}px, 0, 0)`;
+            if (tracksProgressFill) tracksProgressFill.style.transform = `scaleX(${Math.max(0.06, tracksPct).toFixed(4)})`;
+            const activeIdx = Math.min(visible.length - 1, Math.max(0, Math.round(tracksPct * (visible.length - 1))));
+            tracksCurrentIdx = activeIdx;
+            if (tracksActiveCounter) tracksActiveCounter.textContent = String(activeIdx + 1).padStart(2, "0");
+            if (tracksActiveLabel) {
+              const titleEl = visible[activeIdx].querySelector(".track-title");
+              tracksActiveLabel.textContent = titleEl ? titleEl.textContent : "";
+            }
+            if (tracksPrevBtn) tracksPrevBtn.disabled = activeIdx <= 0;
+            if (tracksNextBtn) tracksNextBtn.disabled = activeIdx >= visible.length - 1;
+            tracksDots.forEach((dot, i) => dot.classList.toggle("active", i === activeIdx));
+
+            const vpRect = tracksViewport.getBoundingClientRect();
+            const vpCenter = vpRect.left + vpRect.width * 0.5;
+            visible.forEach((card, i) => {
+              const cRect = card.getBoundingClientRect();
+              const cCenter = cRect.left + cRect.width * 0.5;
+              const distNorm = Math.min(1.2, Math.abs(cCenter - vpCenter) / Math.max(1, vpRect.width * 0.8));
+              const sc = 1 - Math.min(0.06, distNorm * 0.05);
+              card.style.transform = `translate3d(0, 0, 0) scale(${sc.toFixed(4)})`;
+              card.style.opacity = "1";
+              card.classList.toggle("is-active-slide", i === activeIdx);
+            });
+          }
+        }
+      }
+
+      function buildZoomTimeline(keepProgressKey) {
+        if (!window.gsap || !window.ScrollTrigger || prefersReducedMotion || !zoomStage) return;
+        window.gsap.registerPlugin(window.ScrollTrigger);
+
+        const prevKey = keepProgressKey || activeZoomKey;
+        const prevProg = zoomMasterST ? zoomMasterST.progress : 0;
+
+        if (zoomMasterTl) { zoomMasterTl.kill(); zoomMasterTl = null; }
+        if (zoomMasterST) { zoomMasterST.kill(); zoomMasterST = null; }
+
+        document.body.classList.add("zoom-mode");
+        window.__zoomModeActive = true;
+
+        if (!zoomSlides.length) prepareZoomSlides();
+        const vh = window.innerHeight;
+
+        // Reset initial styles so heights measure accurately
+        zoomSlides.forEach((s, i) => {
+          s.inner.classList.remove("is-tall");
+          window.gsap.set(s.inner, { y: 0 });
+          window.gsap.set(s.el, {
+            scale: i === 0 ? 1 : 0.4,
+            autoAlpha: i === 0 ? 1 : 0,
+            filter: "none",
+            zIndex: 100 - i
+          });
+          s.el.classList.toggle("is-interactive", i === 0);
+        });
+        if (tracksGrid && !tracksIsFiltered) {
+          tracksGrid.style.transform = "translate3d(0, 0, 0)";
+          trackCards.forEach((c) => { c.style.opacity = "1"; c.style.visibility = "visible"; c.style.transform = ""; });
+        }
+
+        const phaseState = { schedulePct: 0, tracksPct: 0 };
+        const tl = window.gsap.timeline({ paused: true, defaults: { ease: "none" } });
+        const segAnchors = {};
+        let cursor = 0;
+
+        // Timeline unit = ~1.0 viewport height equivalent of scroll
+        zoomSlides.forEach((slide, i) => {
+          const isLast = i === zoomSlides.length - 1;
+          segAnchors[slide.meta.key] = cursor;
+
+          // 1) Measure natural inner vertical overflow so tall sections (Schedule, FAQ, Organizers, mobile About) start at top & scroll FIRST
+          const innerH = slide.inner.scrollHeight;
+          const overflowY = Math.max(0, innerH - vh + 16);
+          if (overflowY > 12) slide.inner.classList.add("is-tall");
+          const readHold = overflowY > 40 ? 0.18 : 0.36;
+          cursor += readHold;
+
+          if (slide.meta.key === "tracks" && !tracksIsFiltered && tracksGrid && tracksViewport) {
+            // Scroll left across all 4 Track cards FIRST before zooming to Schedule
+            const horizDist = Math.max(window.innerWidth * 0.85, tracksGrid.scrollWidth - tracksViewport.clientWidth);
+            const horizUnits = Math.max(1.35, horizDist / Math.max(380, vh * 0.78));
+            tl.to(phaseState, { tracksPct: 1, duration: horizUnits, ease: "none" }, cursor);
+            cursor += horizUnits + 0.16;
+          }
+
+          if (overflowY > 12) {
+            const scrollUnits = Math.max(0.45, overflowY / (vh * 0.85));
+            tl.to(slide.inner, { y: -overflowY, duration: scrollUnits, ease: "none" }, cursor);
+            if (slide.meta.key === "schedule") {
+              tl.to(phaseState, { schedulePct: 1, duration: scrollUnits, ease: "none" }, cursor);
+            }
+            cursor += scrollUnits + 0.14;
+          } else if (slide.meta.key === "schedule") {
+            tl.to(phaseState, { schedulePct: 1, duration: 0.7, ease: "none" }, cursor);
+            cursor += 0.7;
+          }
+
+          // 2) Simultaneous overlapping ZOOM transition: current 1 -> 2.5 (blur + fade), next 0.4 -> 1 (focus + fade in)
+          if (!isLast) {
+            const next = zoomSlides[i + 1];
+            const transDur = 0.92;
+            const transStart = cursor;
+
+            // Next slide sits immediately behind current slide
+            tl.set(next.el, { zIndex: 10 + i, visibility: "visible" }, Math.max(0, transStart - 0.01));
+            tl.set(slide.el, { zIndex: 20 + i }, Math.max(0, transStart - 0.01));
+            tl.set(next.el, { zIndex: 30 + i }, transStart + transDur);
+
+            // Current section zooms IN toward viewer (1 -> 2.5), light blur, fades out
+            tl.fromTo(
+              slide.el,
+              { scale: 1, autoAlpha: 1, filter: "blur(0px)" },
+              { scale: 2.5, autoAlpha: 0, filter: "blur(7px)", duration: transDur, ease: "power1.inOut", immediateRender: false },
+              transStart
+            );
+            // Next section simultaneously starts zoomed OUT (0.4, dimmed) behind it and grows to 1
+            tl.fromTo(
+              next.el,
+              { scale: 0.4, autoAlpha: 0, filter: "blur(5px)" },
+              { scale: 1, autoAlpha: 1, filter: "blur(0px)", duration: transDur, ease: "power1.inOut", immediateRender: false },
+              transStart
+            );
+            tl.set(next.el, { filter: "none" }, transStart + transDur);
+            cursor += transDur;
+          }
+        });
+
+        const totalUnits = Math.max(1, cursor);
+        // Normalize anchors to 0..1 progress
+        zoomAnchors = {};
+        Object.keys(segAnchors).forEach((k) => {
+          zoomAnchors[k] = segAnchors[k] / totalUnits;
+        });
+
+        zoomTotalScroll = Math.round(totalUnits * vh * 0.92);
+        zoomMasterTl = tl;
+
+        zoomMasterST = window.ScrollTrigger.create({
+          trigger: zoomStage,
+          start: "top top",
+          end: () => "+=" + zoomTotalScroll,
+          pin: true,
+          scrub: 0.55,
+          anticipatePin: 1,
+          invalidateOnRefresh: true,
+          animation: tl,
+          onUpdate: (self) => {
+            warpProgress = self.progress;
+            if (scrollFill) scrollFill.style.transform = `scaleX(${self.progress.toFixed(4)})`;
+
+            // Find which section is closest to fully focused
+            const t = self.progress * totalUnits;
+            let bestKey = zoomSlides[0].meta.key;
+            let bestDist = Infinity;
+            zoomSlides.forEach((s) => {
+              const a = segAnchors[s.meta.key];
+              const d = Math.abs(t - a);
+              if (t >= a - 0.5 && d < bestDist) { bestDist = d; bestKey = s.meta.key; }
+            });
+            // Also guarantee the slide currently highest in opacity owns pointer-events
+            let ownerIdx = 0;
+            let maxOp = -1;
+            zoomSlides.forEach((s, idx) => {
+              const op = Number(window.gsap.getProperty(s.el, "opacity")) || 0;
+              if (op > maxOp) { maxOp = op; ownerIdx = idx; }
+            });
+            zoomSlides.forEach((s, idx) => {
+              s.el.classList.toggle("is-interactive", idx === ownerIdx);
+            });
+            bestKey = zoomSlides[ownerIdx].meta.key;
+            syncActiveZoomUI(bestKey, phaseState.schedulePct, phaseState.tracksPct);
+          }
+        });
+
+        // Initial settled state
+        syncActiveZoomUI("hero", 0, 0);
+
+        // Ensure settled slides have zero GPU blur overhead
+        if (keepProgressKey && typeof zoomAnchors[prevKey] === "number" && prevProg > 0) {
+          const restoreY = zoomMasterST.start + Math.min(1, prevProg) * (zoomMasterST.end - zoomMasterST.start);
+          window.scrollTo(0, restoreY);
+        }
+      }
+
+      window.__refreshZoomInnerScroll = (key) => {
+        if (window.__zoomModeActive) buildZoomTimeline(key);
+      };
+
+      // Intercept anchor links & Back-to-Top so they fly smoothly to the exact pinned timeline section
+      document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+        anchor.addEventListener("click", (e) => {
+          const href = anchor.getAttribute("href");
+          if (!href || href === "#" || !window.__zoomModeActive) return;
+          const key = href === "#top" ? "hero" : href.slice(1);
+          if (typeof zoomAnchors[key] === "number") {
+            e.preventDefault();
+            scrollToZoomSection(key);
+          }
+        });
+      });
+
+      // Override track prev/next & dots in zoom mode to smoothly jump along the horizontal tracks phase
+      const origScrollToTrack = scrollToTrackIndex;
+      scrollToTrackIndex = function (idx) {
+        if (window.__zoomModeActive && zoomMasterST && !tracksIsFiltered) {
+          const visible = trackCards.filter((c) => !c.hidden);
+          if (visible.length > 1) {
+            const clamped = Math.min(visible.length - 1, Math.max(0, idx));
+            const tStart = zoomAnchors.tracks || 0;
+            const tEnd = zoomAnchors.schedule ? zoomAnchors.schedule - 0.08 : tStart + 0.1;
+            const ratio = clamped / (visible.length - 1);
+            const prog = tStart + ratio * Math.max(0.01, tEnd - tStart);
+            const y = zoomMasterST.start + prog * (zoomMasterST.end - zoomMasterST.start);
+            window.scrollTo({ top: y, behavior: "smooth" });
+            return;
+          }
+        }
+        origScrollToTrack(idx);
+      };
+
+      // Native scrolling enabled: GSAP zoom pinning intentionally disabled for crisp responsiveness across all devices.
+      window.__zoomModeActive = false;
+      document.body.classList.remove("zoom-mode");
+      document.querySelectorAll(".reveal, .reveal-scale").forEach((el) => el.classList.add("visible"));
+
+      // Minimal transition switch between each section (never leaves any section blank)
+      (function initMinimalSectionTransitions() {
+        const sections = Array.from(document.querySelectorAll("#zoomStage > section"));
+        if (!sections.length) return;
+        if (prefersReducedMotion || !("IntersectionObserver" in window)) {
+          sections.forEach((sec) => sec.classList.add("sec-in-view"));
+          return;
+        }
+        sections.forEach((sec, idx) => {
+          sec.classList.add("sec-transition");
+          if (idx === 0) sec.classList.add("sec-in-view");
+        });
+        const secObs = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("sec-in-view");
+            } else if (entry.target.dataset.keepHero !== "1") {
+              entry.target.classList.remove("sec-in-view");
+            }
+          });
+        }, { threshold: 0.08, rootMargin: "0px 0px -6% 0px" });
+        sections[0].dataset.keepHero = "1";
+        sections.forEach((sec) => secObs.observe(sec));
+
+        // Initial check for sections currently on screen only (never unlocks off-screen sections early)
+        const vh = window.innerHeight || 800;
+        sections.forEach((sec) => {
+          const rect = sec.getBoundingClientRect();
+          if (rect.top < vh * 0.92 && rect.bottom > 0) sec.classList.add("sec-in-view");
+        });
+      })();
+
+
       document.getElementById("backToTopBtn").addEventListener("click", () => {
         window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
       });
