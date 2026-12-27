@@ -1017,17 +1017,52 @@
     @media (max-width: 860px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
     @media (max-width: 460px) { .stats-grid { grid-template-columns: 1fr; } }
 
-    .stat-card { padding: 26px 24px; }
-    .stat-figure {
-      font-family: var(--font-mono);
-      font-size: clamp(1.75rem, 2.8vw, 2.3rem);
-      font-weight: 600;
-      letter-spacing: -0.02em;
-      color: var(--text);
-      font-variant-numeric: tabular-nums;
-      margin-bottom: 6px;
+    .stat-card {
+      padding: 30px 24px;
+      text-align: center;
+      position: relative;
+      transition: transform 240ms var(--ease-out), border-color 240ms var(--ease-out), box-shadow 240ms var(--ease-out);
     }
-    .stat-label { font-size: 0.88rem; color: var(--text-secondary); }
+    .stat-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent-border);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35), 0 0 28px rgba(56, 189, 248, 0.08);
+    }
+    .stat-figure {
+      font-family: var(--font-display);
+      font-size: clamp(2.85rem, 5.2vw, 4.15rem);
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.0;
+      background: linear-gradient(180deg, #ffffff 10%, #7dd3fc 70%, #818cf8 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 10px;
+      display: inline-block;
+      will-change: transform, filter;
+      transition: filter 200ms var(--ease-out), transform 200ms var(--ease-out);
+    }
+    .stat-figure.counting {
+      filter: drop-shadow(0 0 24px rgba(56, 189, 248, 0.55));
+      transform: scale(1.04);
+    }
+    .prize-hero-figure.counting {
+      filter: drop-shadow(0 0 30px rgba(232, 196, 104, 0.58));
+      transform: scale(1.04);
+    }
+    .stat-figure.counted,
+    .prize-hero-figure.counted {
+      animation: counterPop 520ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes counterPop {
+      0% { transform: scale(1.04); }
+      40% { transform: scale(1.11); }
+      75% { transform: scale(0.985); }
+      100% { transform: scale(1); }
+    }
+    .stat-label { font-size: 0.9rem; font-weight: 500; color: var(--text-secondary); letter-spacing: 0.01em; }
 
     .partner-banner {
       display: flex;
@@ -1060,14 +1095,19 @@
 
     .prize-hero-kicker { font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: 0.1em; color: var(--gold); margin-bottom: 10px; }
     .prize-hero-figure {
-      font-family: var(--font-mono);
-      font-size: clamp(2.8rem, 6vw, 4.4rem);
-      font-weight: 600;
-      letter-spacing: -0.03em;
-      color: var(--text);
+      font-family: var(--font-display);
+      font-size: clamp(3.6rem, 8.2vw, 5.75rem);
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      background: linear-gradient(180deg, #fff8e1 10%, #e8c468 95%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
       font-variant-numeric: tabular-nums;
-      line-height: 1.04;
+      line-height: 1.02;
       margin-bottom: 12px;
+      display: inline-block;
+      will-change: transform;
     }
     .prize-hero-sub { font-size: 0.96rem; color: var(--text-secondary); max-width: 560px; margin-inline: auto; }
 
@@ -1102,39 +1142,304 @@
     .filter-btn:hover { color: var(--text); border-color: var(--border-strong); }
     .filter-btn.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--text); }
 
-    .tracks-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-    @media (max-width: 720px) { .tracks-grid { grid-template-columns: 1fr; } }
+    .tracks-stack-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+    .tracks-stack-hint svg { color: var(--accent); animation: slideLeftHint 1.8s ease-in-out infinite; }
+    @keyframes slideLeftHint {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(-5px); }
+    }
+
+    /* Scroll-Left Horizontal Tracks Runway */
+    .tracks-scroll-runway {
+      position: relative;
+      width: 100%;
+    }
+    .tracks-scroll-runway.is-filtered {
+      height: auto !important;
+    }
+    .tracks-sticky-stage {
+      position: sticky;
+      top: var(--nav-height, 68px);
+      height: calc(100vh - var(--nav-height, 68px));
+      min-height: 460px;
+      max-height: 760px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 22px;
+      padding-block: 18px 28px;
+    }
+    .tracks-scroll-runway.is-filtered .tracks-sticky-stage {
+      position: relative;
+      top: auto;
+      height: auto;
+      min-height: 0;
+      max-height: none;
+      padding-block: 8px 18px;
+    }
+
+    .tracks-stage-hud {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      max-width: var(--container);
+      width: 100%;
+      margin-inline: auto;
+      padding-inline: 24px;
+    }
+    .tracks-scroll-runway.is-filtered .tracks-stage-hud,
+    .tracks-scroll-runway.is-filtered .tracks-dots {
+      display: none;
+    }
+    .tracks-progress-info {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .tracks-counter {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+    .tracks-counter-sep { color: var(--text-muted); }
+    .tracks-counter-total { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+    .tracks-hud-label {
+      margin-left: 10px;
+      font-family: var(--font-display);
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+    .tracks-progress-track {
+      position: relative;
+      flex: 1;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+    .tracks-progress-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #818cf8 45%, #34d399 78%, #e8c468);
+      transform-origin: left center;
+      transform: scaleX(0.08);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.6);
+      will-change: transform;
+    }
+    .tracks-nav-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .tracks-nav-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-strong);
+      transition: background 180ms var(--ease-out), border-color 180ms var(--ease-out), transform 180ms var(--ease-out);
+    }
+    .tracks-nav-btn:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent-border);
+      transform: translateY(-1px);
+    }
+    .tracks-nav-btn:disabled { opacity: 0.35; }
+
+    .tracks-viewport {
+      width: 100%;
+      overflow: hidden;
+      padding-block: 16px 24px;
+      mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+      -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+    }
+    .tracks-scroll-runway.is-filtered .tracks-viewport {
+      overflow: visible;
+      mask-image: none;
+      -webkit-mask-image: none;
+      padding-block: 8px;
+    }
+
+    .tracks-grid {
+      display: flex;
+      flex-direction: row;
+      align-items: stretch;
+      gap: 28px;
+      padding-inline: max(24px, calc((100vw - var(--container)) / 2 + 24px));
+      width: max-content;
+      transform: translate3d(0, 0, 0);
+      will-change: transform;
+    }
+    .tracks-scroll-runway.is-filtered .tracks-grid {
+      width: 100%;
+      max-width: 720px;
+      margin-inline: auto;
+      padding-inline: 24px;
+      justify-content: center;
+      transform: none !important;
+    }
 
     .track-card {
-      padding: 28px;
+      --stack-i: 0;
+      --stack-accent: #38bdf8;
+      --stack-accent-soft: rgba(56, 189, 248, 0.14);
+      --stack-accent-border: rgba(56, 189, 248, 0.36);
+      flex: 0 0 clamp(300px, 56vw, 580px);
+      position: relative;
+      padding: 36px 38px;
+      min-height: 310px;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
       text-align: left;
-      width: 100%;
+      border-radius: var(--radius-xl);
+      background:
+        radial-gradient(95% 85% at 100% 0%, var(--stack-accent-soft), transparent 56%),
+        linear-gradient(160deg, rgba(16, 20, 30, 0.96) 0%, rgba(9, 10, 15, 0.98) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-top: 2px solid var(--stack-accent);
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.56);
+      transform-origin: center center;
+      transform: translate3d(0, 0, 0) scale(1);
+      transition: border-color 220ms var(--ease-out), box-shadow 220ms var(--ease-out), opacity 180ms linear;
+      will-change: transform, opacity;
+    }
+    .tracks-scroll-runway.is-filtered .track-card {
+      flex: 1 1 100%;
+      max-width: 680px;
+      opacity: 1 !important;
+      transform: none !important;
+    }
+    .track-card.is-active-slide {
+      border-color: var(--stack-accent-border);
+      box-shadow:
+        0 28px 66px rgba(0, 0, 0, 0.68),
+        0 0 42px var(--stack-accent-soft);
     }
 
-    .track-card[hidden] { display: none; }
-    .track-card:hover { transform: translateY(-3px); border-color: var(--accent-border); }
+    .track-card[data-track="healthcare"] {
+      --stack-accent: #38bdf8;
+      --stack-accent-soft: rgba(56, 189, 248, 0.14);
+      --stack-accent-border: rgba(56, 189, 248, 0.42);
+    }
+    .track-card[data-track="ai-agents"] {
+      --stack-accent: #818cf8;
+      --stack-accent-soft: rgba(129, 140, 248, 0.15);
+      --stack-accent-border: rgba(129, 140, 248, 0.44);
+    }
+    .track-card[data-track="cyber-security"] {
+      --stack-accent: #34d399;
+      --stack-accent-soft: rgba(52, 211, 153, 0.13);
+      --stack-accent-border: rgba(52, 211, 153, 0.42);
+    }
+    .track-card[data-track="open-innovation"] {
+      --stack-accent: #e8c468;
+      --stack-accent-soft: rgba(232, 196, 104, 0.13);
+      --stack-accent-border: rgba(232, 196, 104, 0.42);
+    }
 
-    .track-top { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-bottom: 18px; }
-    .track-icon {
-      width: 44px;
-      height: 44px;
-      border-radius: 10px;
+    .tracks-dots {
       display: flex;
       align-items: center;
       justify-content: center;
-      background: var(--accent-soft);
-      border: 1px solid var(--accent-border);
-      color: var(--accent);
+      gap: 10px;
+      padding-inline: 24px;
     }
-    .track-num { font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-muted); letter-spacing: 0.08em; }
-    .track-title { font-family: var(--font-display); font-size: 1.32rem; font-weight: 700; color: var(--text); margin-bottom: 8px; }
-    .track-desc { font-size: 0.92rem; color: var(--text-secondary); line-height: 1.62; margin-bottom: 20px; flex-grow: 1; }
-    .track-foot { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 500; color: var(--accent); }
+    .tracks-dot {
+      width: 28px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      border: none;
+      padding: 0;
+      transition: width 220ms var(--ease-out), background 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+    }
+    .tracks-dot.active {
+      width: 52px;
+      background: var(--accent);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+    }
+
+    @media (max-width: 640px) {
+      .tracks-sticky-stage { min-height: 410px; gap: 16px; }
+      .tracks-stage-hud { padding-inline: 18px; gap: 12px; }
+      .tracks-hud-label { display: none; }
+      .tracks-grid {
+        gap: 18px;
+        padding-inline: 18px;
+      }
+      .track-card {
+        flex: 0 0 calc(100vw - 52px);
+        padding: 28px 22px;
+        min-height: 270px;
+      }
+    }
+
+    .track-card[hidden] { display: none; }
+    .track-card:hover {
+      background:
+        radial-gradient(95% 85% at 100% 0%, var(--stack-accent-soft), transparent 58%),
+        linear-gradient(160deg, rgba(22, 27, 40, 1) 0%, rgba(11, 13, 20, 1) 100%);
+      border-color: var(--stack-accent-border);
+      box-shadow:
+        0 30px 64px rgba(0, 0, 0, 0.68),
+        0 0 38px var(--stack-accent-soft);
+    }
+
+    .track-top { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-bottom: 22px; }
+    .track-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--stack-accent-soft);
+      border: 1px solid var(--stack-accent-border);
+      color: var(--stack-accent);
+    }
+    .track-num {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--stack-accent);
+      letter-spacing: 0.1em;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--stack-accent-soft);
+      border: 1px solid var(--stack-accent-border);
+    }
+    .track-title { font-family: var(--font-display); font-size: clamp(1.45rem, 2.6vw, 1.85rem); font-weight: 700; color: var(--text); margin-bottom: 10px; letter-spacing: -0.02em; }
+    .track-desc { font-size: 0.98rem; color: var(--text-secondary); line-height: 1.66; margin-bottom: 24px; flex-grow: 1; max-width: 660px; }
+    .track-foot { display: inline-flex; align-items: center; gap: 8px; font-size: 0.88rem; font-weight: 600; color: var(--stack-accent); }
     .track-arrow { transition: transform 180ms var(--ease-out); }
-    .track-card:hover .track-arrow { transform: translateX(4px); }
+    .track-card:hover .track-arrow { transform: translateX(5px); }
 
     /* ------------------------------------------------------------------
        13. Interactive Schedule & Milestones
@@ -1182,24 +1487,121 @@
       margin-bottom: 18px;
     }
 
-    .timeline-wrap { position: relative; padding-left: 28px; }
+    .schedule-flow-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      background: rgba(14, 18, 28, 0.72);
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+    }
+    .flow-bar-endpoint { color: var(--text); white-space: nowrap; font-weight: 600; }
+    .flow-bar-endpoint span { color: var(--text-muted); font-weight: 400; margin-right: 4px; }
+    .flow-bar-track {
+      position: relative;
+      flex: 1;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: visible;
+    }
+    .flow-bar-progress {
+      height: 100%;
+      width: calc(var(--flow-pct, 0) * 100%);
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--indigo), var(--accent));
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
+      transition: width 120ms linear;
+    }
+    .flow-bar-dot {
+      position: absolute;
+      top: 50%;
+      left: calc(var(--flow-pct, 0) * 100%);
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: #ffffff;
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.9);
+      transition: left 120ms linear;
+    }
+
+    .timeline-wrap { position: relative; padding-left: 42px; }
     .timeline-rail {
       position: absolute;
-      left: 6px;
-      top: 8px;
-      bottom: 8px;
-      width: 1px;
+      left: 13px;
+      top: 12px;
+      bottom: 12px;
+      width: 2px;
+      border-radius: 999px;
       background: rgba(255, 255, 255, 0.12);
     }
     .timeline-rail-fill {
-      width: 100%;
-      height: 100%;
-      background: linear-gradient(180deg, var(--accent), var(--indigo));
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: linear-gradient(180deg, var(--accent), var(--indigo) 65%, var(--success));
       transform-origin: top center;
-      transform: scaleY(0.18);
-      transition: transform 700ms var(--ease-out);
+      transform: scaleY(var(--flow-pct, 0.08));
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+      will-change: transform;
     }
-    .timeline-wrap.revealed .timeline-rail-fill { transform: scaleY(1); }
+    .timeline-rail-shimmer {
+      position: absolute;
+      left: -1px;
+      right: -1px;
+      top: 0;
+      height: 68px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, transparent, rgba(56, 189, 248, 0.95), #ffffff, rgba(129, 140, 248, 0.8), transparent);
+      animation: railFlowDown 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      pointer-events: none;
+      opacity: 0.78;
+    }
+    @keyframes railFlowDown {
+      0% { transform: translateY(-20%); opacity: 0; }
+      18% { opacity: 0.9; }
+      82% { opacity: 0.9; }
+      100% { transform: translateY(calc(var(--rail-h, 520px) - 24px)); opacity: 0; }
+    }
+
+    .timeline-flow-marker {
+      position: absolute;
+      left: 14px;
+      top: calc(12px + var(--flow-pct, 0) * (100% - 24px));
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle at 35% 30%, #38bdf8, #4f46e5);
+      border: 2px solid #e0f2fe;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 4;
+      box-shadow: 0 0 0 5px rgba(56, 189, 248, 0.22), 0 0 22px rgba(56, 189, 248, 0.72);
+      pointer-events: none;
+      will-change: top;
+    }
+    .timeline-flow-marker::after {
+      content: "";
+      position: absolute;
+      inset: -7px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(56, 189, 248, 0.55);
+      animation: markerRipple 1.9s ease-out infinite;
+    }
+    @keyframes markerRipple {
+      0% { transform: scale(0.75); opacity: 0.9; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
 
     .timeline-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
     .timeline-item {
@@ -1213,26 +1615,46 @@
       background: var(--surface);
       backdrop-filter: blur(10px);
       border: 1px solid var(--border);
+      transition: border-color 260ms var(--ease-out), background-color 260ms var(--ease-out), transform 260ms var(--ease-out), box-shadow 260ms var(--ease-out);
     }
 
     @media (max-width: 640px) {
+      .timeline-wrap { padding-left: 36px; }
+      .timeline-rail { left: 10px; }
+      .timeline-flow-marker { left: 11px; width: 22px; height: 22px; }
       .timeline-item { grid-template-columns: 1fr; gap: 4px; padding: 14px 16px; }
+      .schedule-flow-bar { flex-wrap: wrap; gap: 8px; }
     }
 
     .timeline-node {
       position: absolute;
-      left: -26px;
+      left: -33px;
       top: 50%;
-      width: 9px;
-      height: 9px;
+      width: 10px;
+      height: 10px;
       border-radius: 50%;
       transform: translateY(-50%);
       background: #0d0e13;
-      border: 1.8px solid var(--text-muted);
+      border: 2px solid var(--text-muted);
+      transition: background-color 260ms var(--ease-out), border-color 260ms var(--ease-out), box-shadow 260ms var(--ease-out);
+    }
+    @media (max-width: 640px) {
+      .timeline-node { left: -30px; }
     }
 
     .timeline-item.highlight { border-color: var(--accent-border); background: rgba(16, 24, 36, 0.68); }
     .timeline-item.highlight .timeline-node { border-color: var(--accent); background: var(--accent); }
+    .timeline-item.flow-passed .timeline-node {
+      border-color: var(--accent);
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
+    }
+    .timeline-item.flow-active {
+      border-color: rgba(56, 189, 248, 0.62);
+      background: rgba(18, 28, 44, 0.86);
+      transform: translateX(4px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35), 0 0 22px rgba(56, 189, 248, 0.14);
+    }
     .timeline-time { font-family: var(--font-mono); font-size: 0.82rem; font-weight: 500; color: var(--accent); }
     .timeline-heading { font-size: 0.96rem; font-weight: 500; color: var(--text); }
 
@@ -2272,7 +2694,14 @@
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       .ambient-grid, .ambient-mesh, .clustrix-layer-wrap, .clustrix-scan, .clustrix-ring-3d, .ambient-node,
-      .preloader-ring, .preloader-glow, .preloader-logo, .preloader-bar-fill { animation: none !important; }
+      .preloader-ring, .preloader-glow, .preloader-logo, .preloader-bar-fill,
+      .timeline-rail-shimmer, .timeline-flow-marker::after, .tracks-stack-hint svg,
+      .stat-figure.counted, .prize-hero-figure.counted { animation: none !important; }
+      .tracks-scroll-runway { height: auto !important; }
+      .tracks-sticky-stage { position: relative !important; top: auto !important; height: auto !important; min-height: 0 !important; max-height: none !important; }
+      .tracks-grid { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)) !important; width: 100% !important; max-width: var(--container) !important; margin-inline: auto !important; transform: none !important; }
+      .tracks-stage-hud, .tracks-dots { display: none !important; }
+      .track-card { flex: 1 1 auto !important; position: relative !important; top: auto !important; transform: none !important; opacity: 1 !important; filter: none !important; }
       .reveal, .reveal-scale { opacity: 1 !important; transform: none !important; transition: none !important; }
       .section-index::before, .timeline-rail-fill { transform: scale(1) !important; transition: none !important; }
       *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
@@ -2520,7 +2949,7 @@
             <div class="stat-label">Maximum Teams</div>
           </div>
           <div class="glass-card stat-card reveal-scale delay-2">
-            <div class="stat-figure">3–4</div>
+            <div class="stat-figure" data-counter-range="3-4">0–0</div>
             <div class="stat-label">Members per Team</div>
           </div>
           <div class="glass-card stat-card reveal-scale delay-3">
@@ -2556,7 +2985,7 @@
 
         <div class="prize-hero-card reveal-scale">
           <div class="prize-hero-kicker">TOTAL CASH &amp; REWARDS POOL</div>
-          <div class="prize-hero-figure">₹60,000</div>
+          <div class="prize-hero-figure" data-counter="60000" data-prefix="₹">₹0</div>
           <p class="prize-hero-sub">Plus trophies, certificates of merit, and collaboration recognition from Onyx Edutech &amp; Clustrix.</p>
         </div>
 
@@ -2600,8 +3029,33 @@
           <button type="button" class="filter-btn" role="tab" aria-selected="false" data-filter="open-innovation">Open Innovation</button>
         </div>
 
-        <div class="tracks-grid" id="tracksGrid">
-          <button type="button" class="glass-card track-card reveal" data-track="healthcare">
+        <div class="tracks-stack-hint" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
+          <span>Scroll down to slide tracks left · Click any card for details</span>
+        </div>
+      </div>
+
+      <div class="tracks-scroll-runway" id="tracksScrollRunway">
+        <div class="tracks-sticky-stage" id="tracksStickyStage">
+          <div class="tracks-stage-hud">
+            <div class="tracks-progress-info">
+              <span class="tracks-counter" id="tracksActiveCounter">01</span>
+              <span class="tracks-counter-sep">/</span>
+              <span class="tracks-counter-total" id="tracksTotalCounter">04</span>
+              <span class="tracks-hud-label" id="tracksActiveLabel">Healthcare</span>
+            </div>
+            <div class="tracks-progress-track" aria-hidden="true">
+              <div class="tracks-progress-fill" id="tracksProgressFill"></div>
+            </div>
+            <div class="tracks-nav-controls" aria-label="Track carousel controls">
+              <button type="button" class="tracks-nav-btn" id="tracksPrevBtn" aria-label="Previous track">←</button>
+              <button type="button" class="tracks-nav-btn" id="tracksNextBtn" aria-label="Next track">→</button>
+            </div>
+          </div>
+
+          <div class="tracks-viewport" id="tracksViewport">
+            <div class="tracks-grid" id="tracksGrid">
+          <button type="button" class="glass-card track-card" data-track="healthcare" style="--stack-i:0;">
             <div class="track-top">
               <div class="track-icon" aria-hidden="true">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v12M6 12h12" /><rect x="3" y="3" width="18" height="18" rx="4" /></svg>
@@ -2613,7 +3067,7 @@
             <div class="track-foot"><span>View Track Details</span><span class="track-arrow" aria-hidden="true">→</span></div>
           </button>
 
-          <button type="button" class="glass-card track-card reveal delay-1" data-track="ai-agents">
+          <button type="button" class="glass-card track-card" data-track="ai-agents" style="--stack-i:1;">
             <div class="track-top">
               <div class="track-icon" aria-hidden="true">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3" /><circle cx="9" cy="10" r="1.5" /><circle cx="15" cy="10" r="1.5" /><path d="M9 15h6" /></svg>
@@ -2625,7 +3079,7 @@
             <div class="track-foot"><span>View Track Details</span><span class="track-arrow" aria-hidden="true">→</span></div>
           </button>
 
-          <button type="button" class="glass-card track-card reveal delay-2" data-track="cyber-security">
+          <button type="button" class="glass-card track-card" data-track="cyber-security" style="--stack-i:2;">
             <div class="track-top">
               <div class="track-icon" aria-hidden="true">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 5-3.2 8-7 9-3.8-1-7-4-7-9V6l7-3z" /><path d="m9 12 2 2 4-4" /></svg>
@@ -2637,7 +3091,7 @@
             <div class="track-foot"><span>View Track Details</span><span class="track-arrow" aria-hidden="true">→</span></div>
           </button>
 
-          <button type="button" class="glass-card track-card reveal delay-3" data-track="open-innovation">
+          <button type="button" class="glass-card track-card" data-track="open-innovation" style="--stack-i:3;">
             <div class="track-top">
               <div class="track-icon" aria-hidden="true">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 19 8.5 16 19 8 19 5 8.5 12 2" /><circle cx="12" cy="12" r="2.2" /></svg>
@@ -2648,6 +3102,15 @@
             <p class="track-desc">Cross-domain builds tackling smart campuses, EdTech, climate, fintech, accessibility, and original developer productivity challenges.</p>
             <div class="track-foot"><span>View Track Details</span><span class="track-arrow" aria-hidden="true">→</span></div>
           </button>
+            </div>
+          </div>
+
+          <div class="tracks-dots" id="tracksDots" aria-label="Jump to track">
+            <button type="button" class="tracks-dot active" data-dot="0" aria-label="Go to Healthcare track"></button>
+            <button type="button" class="tracks-dot" data-dot="1" aria-label="Go to AI Agents track"></button>
+            <button type="button" class="tracks-dot" data-dot="2" aria-label="Go to Cyber Security track"></button>
+            <button type="button" class="tracks-dot" data-dot="3" aria-label="Go to Open Innovation track"></button>
+          </div>
         </div>
       </div>
     </section>
@@ -2673,8 +3136,19 @@
         <!-- DAY 1 -->
         <div class="schedule-block active" id="blockDay1" role="tabpanel" aria-label="Day 1 Schedule">
           <h3 class="schedule-block-title">DAY 1 — 19 FEBRUARY 2027</h3>
+          <div class="schedule-flow-bar" aria-hidden="true">
+            <span class="flow-bar-endpoint"><span>START</span>9:00 AM</span>
+            <div class="flow-bar-track"><div class="flow-bar-progress"></div><div class="flow-bar-dot"></div></div>
+            <span class="flow-bar-endpoint"><span>MIDNIGHT</span>12:00 AM</span>
+          </div>
           <div class="timeline-wrap">
-            <div class="timeline-rail" aria-hidden="true"><div class="timeline-rail-fill"></div></div>
+            <div class="timeline-rail" aria-hidden="true">
+              <div class="timeline-rail-fill"></div>
+              <div class="timeline-rail-shimmer"></div>
+            </div>
+            <div class="timeline-flow-marker" aria-hidden="true">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </div>
             <ul class="timeline-list">
               <li class="timeline-item highlight"><span class="timeline-node" aria-hidden="true"></span><span class="timeline-time">9:00–10:00 AM</span><div class="timeline-heading">Inauguration Ceremony</div></li>
               <li class="timeline-item"><span class="timeline-node" aria-hidden="true"></span><span class="timeline-time">10:00 AM–1:00 PM</span><div class="timeline-heading">Sprint 1 &amp; Evaluation 1</div></li>
@@ -2691,8 +3165,19 @@
         <!-- OVERNIGHT & DAY 2 -->
         <div class="schedule-block" id="blockDay2" role="tabpanel" aria-label="Overnight and Day 2 Schedule">
           <h3 class="schedule-block-title">OVERNIGHT &amp; DAY 2 — 20 FEBRUARY 2027</h3>
+          <div class="schedule-flow-bar" aria-hidden="true">
+            <span class="flow-bar-endpoint"><span>OVERNIGHT</span>12:00 AM</span>
+            <div class="flow-bar-track"><div class="flow-bar-progress"></div><div class="flow-bar-dot"></div></div>
+            <span class="flow-bar-endpoint"><span>CLOSE</span>12:00 PM</span>
+          </div>
           <div class="timeline-wrap">
-            <div class="timeline-rail" aria-hidden="true"><div class="timeline-rail-fill"></div></div>
+            <div class="timeline-rail" aria-hidden="true">
+              <div class="timeline-rail-fill"></div>
+              <div class="timeline-rail-shimmer"></div>
+            </div>
+            <div class="timeline-flow-marker" aria-hidden="true">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </div>
             <ul class="timeline-list">
               <li class="timeline-item highlight"><span class="timeline-node" aria-hidden="true"></span><span class="timeline-time">12:00–1:30 AM</span><div class="timeline-heading">Campfire &amp; Fun Activities</div></li>
               <li class="timeline-item"><span class="timeline-node" aria-hidden="true"></span><span class="timeline-time">1:30–5:00 AM</span><div class="timeline-heading">Sprint 4 &amp; Evaluation 3</div></li>
@@ -3998,39 +4483,87 @@
       setInterval(tickCountdown, 1000);
 
       /* ----------------------------------------------------------------
-         6. Animated Stat Counters
+         6. Dynamic Viewport-Triggered Large Count-Up Animations
          ---------------------------------------------------------------- */
-      const counterEls = Array.from(document.querySelectorAll("[data-counter]"));
-      let countersStarted = false;
-      function runCounters() {
-        if (countersStarted) return;
-        countersStarted = true;
-        counterEls.forEach((el) => {
-          const target = Number(el.dataset.counter || 0);
-          const prefix = el.dataset.prefix || "";
-          if (prefersReducedMotion) {
-            el.textContent = `${prefix}${target.toLocaleString("en-IN")}`;
-            return;
-          }
-          const duration = 1200;
-          const start = performance.now();
-          function step(now) {
-            const t = Math.min(1, (now - start) / duration);
-            const eased = 1 - Math.pow(1 - t, 3);
-            el.textContent = `${prefix}${Math.round(target * eased).toLocaleString("en-IN")}`;
-            if (t < 1) requestAnimationFrame(step);
-          }
-          requestAnimationFrame(step);
-        });
+      const counterEls = Array.from(document.querySelectorAll("[data-counter], [data-counter-range]"));
+      const counterRafMap = new WeakMap();
+
+      function renderCounterValue(el, progress) {
+        const range = el.dataset.counterRange;
+        if (range) {
+          const [a, b] = range.split("-").map(Number);
+          el.textContent = `${Math.round(a * progress)}–${Math.round(b * progress)}`;
+          return;
+        }
+        const target = Number(el.dataset.counter || 0);
+        const prefix = el.dataset.prefix || "";
+        const suffix = el.dataset.suffix || "";
+        el.textContent = `${prefix}${Math.round(target * progress).toLocaleString("en-IN")}${suffix}`;
       }
-      const statsSec = document.getElementById("statsSection");
-      if (statsSec && "IntersectionObserver" in window) {
-        const obs = new IntersectionObserver((entries, o) => {
-          if (entries.some((e) => e.isIntersecting)) { runCounters(); o.disconnect(); }
+
+      function animateSingleCounter(el) {
+        if (el.dataset.counting === "1" || el.dataset.counted === "1") return;
+        const prevRaf = counterRafMap.get(el);
+        if (prevRaf) cancelAnimationFrame(prevRaf);
+
+        if (prefersReducedMotion) {
+          el.dataset.counted = "1";
+          renderCounterValue(el, 1);
+          return;
+        }
+
+        el.dataset.counting = "1";
+        el.classList.remove("counted");
+        el.classList.add("counting");
+        renderCounterValue(el, 0);
+
+        const target = Number(el.dataset.counter || 0);
+        const duration = target >= 10000 ? 1500 : 1150;
+        const start = performance.now();
+
+        function step(now) {
+          const t = Math.min(1, (now - start) / duration);
+          const eased = 1 - Math.pow(1 - t, 4);
+          renderCounterValue(el, eased);
+          if (t < 1) {
+            counterRafMap.set(el, requestAnimationFrame(step));
+          } else {
+            el.dataset.counting = "0";
+            el.dataset.counted = "1";
+            el.classList.remove("counting");
+            el.classList.add("counted");
+            counterRafMap.delete(el);
+          }
+        }
+        counterRafMap.set(el, requestAnimationFrame(step));
+      }
+
+      function resetSingleCounter(el) {
+        const prevRaf = counterRafMap.get(el);
+        if (prevRaf) cancelAnimationFrame(prevRaf);
+        counterRafMap.delete(el);
+        el.dataset.counting = "0";
+        el.dataset.counted = "0";
+        el.classList.remove("counting", "counted");
+        renderCounterValue(el, 0);
+      }
+
+      if ("IntersectionObserver" in window && !prefersReducedMotion) {
+        const counterObs = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              animateSingleCounter(entry.target);
+            } else {
+              resetSingleCounter(entry.target);
+            }
+          });
         }, { threshold: 0.2 });
-        obs.observe(statsSec);
+        counterEls.forEach((el) => {
+          renderCounterValue(el, 0);
+          counterObs.observe(el);
+        });
       } else {
-        runCounters();
+        counterEls.forEach(animateSingleCounter);
       }
 
       /* ----------------------------------------------------------------
@@ -4093,19 +4626,147 @@
 
       const trackFilterBtns = Array.from(document.querySelectorAll("#trackFilters .filter-btn"));
       const trackCards = Array.from(document.querySelectorAll("#tracksGrid .track-card"));
+      const tracksRunway = document.getElementById("tracksScrollRunway");
+      const tracksStage = document.getElementById("tracksStickyStage");
+      const tracksGrid = document.getElementById("tracksGrid");
+      const tracksViewport = document.getElementById("tracksViewport");
+      const tracksProgressFill = document.getElementById("tracksProgressFill");
+      const tracksActiveCounter = document.getElementById("tracksActiveCounter");
+      const tracksTotalCounter = document.getElementById("tracksTotalCounter");
+      const tracksActiveLabel = document.getElementById("tracksActiveLabel");
+      const tracksPrevBtn = document.getElementById("tracksPrevBtn");
+      const tracksNextBtn = document.getElementById("tracksNextBtn");
+      const tracksDots = Array.from(document.querySelectorAll("#tracksDots .tracks-dot"));
+
+      let tracksMaxShift = 0;
+      let tracksCurrentIdx = 0;
+      let tracksIsFiltered = false;
+
+      function measureTracksRunway() {
+        if (!tracksRunway || !tracksGrid || !tracksViewport || !tracksStage) return;
+        const visible = trackCards.filter((c) => !c.hidden);
+        if (prefersReducedMotion || tracksIsFiltered || visible.length <= 1) {
+          tracksMaxShift = 0;
+          tracksRunway.style.height = "auto";
+          tracksGrid.style.transform = "none";
+          return;
+        }
+        const totalWidth = tracksGrid.scrollWidth;
+        const viewWidth = tracksViewport.clientWidth;
+        tracksMaxShift = Math.max(0, totalWidth - viewWidth);
+        const stageHeight = tracksStage.offsetHeight || (window.innerHeight - 68);
+        const runwayHeight = stageHeight + Math.max(420, tracksMaxShift * 1.15);
+        tracksRunway.style.height = `${Math.round(runwayHeight)}px`;
+        if (tracksTotalCounter) {
+          tracksTotalCounter.textContent = String(visible.length).padStart(2, "0");
+        }
+      }
+
+      // Scroll-linked horizontal leftward glide for Track cards
+      function updateStackingCards() {
+        if (!tracksRunway || !tracksGrid || !tracksViewport || !tracksStage) return;
+        const visible = trackCards.filter((c) => !c.hidden);
+        if (prefersReducedMotion || tracksIsFiltered || visible.length <= 1 || tracksMaxShift <= 0) {
+          visible.forEach((c) => {
+            c.style.transform = "";
+            c.style.opacity = "";
+            c.classList.remove("is-active-slide");
+          });
+          return;
+        }
+
+        const navHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-height")) || 68;
+        const runwayRect = tracksRunway.getBoundingClientRect();
+        const scrollable = Math.max(1, tracksRunway.offsetHeight - tracksStage.offsetHeight);
+        const rawProgress = (navHeight - runwayRect.top) / scrollable;
+        const progress = Math.min(1, Math.max(0, rawProgress));
+
+        const shiftX = progress * tracksMaxShift;
+        tracksGrid.style.transform = `translate3d(${-shiftX.toFixed(2)}px, 0, 0)`;
+
+        if (tracksProgressFill) {
+          tracksProgressFill.style.transform = `scaleX(${Math.max(0.06, progress).toFixed(4)})`;
+        }
+
+        const activeIdx = Math.min(visible.length - 1, Math.max(0, Math.round(progress * (visible.length - 1))));
+        tracksCurrentIdx = activeIdx;
+        if (tracksActiveCounter) {
+          tracksActiveCounter.textContent = String(activeIdx + 1).padStart(2, "0");
+        }
+        if (tracksActiveLabel) {
+          const titleEl = visible[activeIdx].querySelector(".track-title");
+          tracksActiveLabel.textContent = titleEl ? titleEl.textContent : "";
+        }
+        if (tracksPrevBtn) tracksPrevBtn.disabled = activeIdx <= 0;
+        if (tracksNextBtn) tracksNextBtn.disabled = activeIdx >= visible.length - 1;
+        tracksDots.forEach((dot, i) => dot.classList.toggle("active", i === activeIdx));
+
+        // Subtle horizontal depth scale, opacity & lift curve based on distance from viewport center
+        const vpRect = tracksViewport.getBoundingClientRect();
+        const vpCenter = vpRect.left + vpRect.width * 0.48;
+        visible.forEach((card, i) => {
+          const cRect = card.getBoundingClientRect();
+          const cCenter = cRect.left + cRect.width * 0.5;
+          const distNorm = Math.min(1.4, Math.abs(cCenter - vpCenter) / Math.max(1, vpRect.width * 0.72));
+          const scale = 1 - Math.min(0.08, distNorm * 0.065);
+          const opacity = Math.max(0.56, 1 - distNorm * 0.36);
+          const tiltY = Math.max(-5, Math.min(5, ((cCenter - vpCenter) / Math.max(1, vpRect.width)) * 9));
+          card.style.transform = `perspective(1000px) rotateY(${(-tiltY).toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+          card.style.opacity = opacity.toFixed(3);
+          card.classList.toggle("is-active-slide", i === activeIdx);
+        });
+      }
+
+      function scrollToTrackIndex(idx) {
+        const visible = trackCards.filter((c) => !c.hidden);
+        if (!tracksRunway || !tracksStage || visible.length <= 1 || tracksIsFiltered) return;
+        const clamped = Math.min(visible.length - 1, Math.max(0, idx));
+        const navHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-height")) || 68;
+        const runwayTop = tracksRunway.getBoundingClientRect().top + window.scrollY;
+        const scrollable = Math.max(1, tracksRunway.offsetHeight - tracksStage.offsetHeight);
+        const ratio = clamped / (visible.length - 1);
+        const targetY = runwayTop - navHeight + ratio * scrollable;
+        window.scrollTo({ top: targetY, behavior: "smooth" });
+      }
+
+      if (tracksPrevBtn) tracksPrevBtn.addEventListener("click", () => scrollToTrackIndex(tracksCurrentIdx - 1));
+      if (tracksNextBtn) tracksNextBtn.addEventListener("click", () => scrollToTrackIndex(tracksCurrentIdx + 1));
+      tracksDots.forEach((dot) => {
+        dot.addEventListener("click", () => scrollToTrackIndex(Number(dot.dataset.dot || 0)));
+      });
+
       trackFilterBtns.forEach((btn) => {
         btn.addEventListener("click", () => {
           const filter = btn.dataset.filter;
+          tracksIsFiltered = filter !== "all";
           trackFilterBtns.forEach((b) => {
             const active = b === btn;
             b.classList.toggle("active", active);
             b.setAttribute("aria-selected", String(active));
           });
+          let visibleIdx = 0;
           trackCards.forEach((card) => {
-            card.hidden = filter !== "all" && card.dataset.track !== filter;
+            const show = filter === "all" || card.dataset.track === filter;
+            card.hidden = !show;
+            if (show) {
+              card.style.setProperty("--stack-i", String(visibleIdx++));
+            }
           });
+          if (tracksRunway) tracksRunway.classList.toggle("is-filtered", tracksIsFiltered);
+          measureTracksRunway();
+          updateStackingCards();
         });
       });
+
+      window.addEventListener("resize", () => {
+        measureTracksRunway();
+        updateStackingCards();
+      }, { passive: true });
+      window.addEventListener("load", () => {
+        measureTracksRunway();
+        updateStackingCards();
+      });
+      measureTracksRunway();
 
       function openModal(id) {
         const modal = document.getElementById(id);
@@ -4174,12 +4835,55 @@
       const blockDay2 = document.getElementById("blockDay2");
       const blockMilestones = document.getElementById("blockMilestones");
 
-      function animateRails() {
-        document.querySelectorAll(".schedule-block.active .timeline-wrap").forEach((w) => {
-          w.classList.remove("revealed");
-          requestAnimationFrame(() => w.classList.add("revealed"));
+      function updateScheduleFlow() {
+        const blocks = Array.from(document.querySelectorAll(".schedule-block.active"));
+        const anchorY = window.innerHeight * 0.56;
+        blocks.forEach((block) => {
+          const wrap = block.querySelector(".timeline-wrap");
+          const bar = block.querySelector(".schedule-flow-bar");
+          if (!wrap) return;
+          const rect = wrap.getBoundingClientRect();
+          const total = Math.max(1, rect.height - 24);
+          const progress = prefersReducedMotion
+            ? 1
+            : Math.min(1, Math.max(0, (anchorY - rect.top) / total));
+          wrap.style.setProperty("--flow-pct", progress.toFixed(4));
+          wrap.style.setProperty("--rail-h", `${Math.round(rect.height)}px`);
+          if (bar) bar.style.setProperty("--flow-pct", progress.toFixed(4));
+
+          const items = Array.from(wrap.querySelectorAll(".timeline-item"));
+          let activeIdx = -1;
+          items.forEach((item, idx) => {
+            const ir = item.getBoundingClientRect();
+            const center = ir.top + ir.height * 0.5;
+            const passed = prefersReducedMotion || center <= anchorY;
+            item.classList.toggle("flow-passed", passed);
+            if (passed) activeIdx = idx;
+          });
+          items.forEach((item, idx) => {
+            item.classList.toggle("flow-active", !prefersReducedMotion && idx === activeIdx);
+          });
         });
       }
+
+      function animateRails() {
+        requestAnimationFrame(updateScheduleFlow);
+      }
+
+      let motionRafPending = false;
+      function scheduleMotionUpdate() {
+        if (motionRafPending) return;
+        motionRafPending = true;
+        requestAnimationFrame(() => {
+          motionRafPending = false;
+          updateStackingCards();
+          updateScheduleFlow();
+        });
+      }
+      window.addEventListener("scroll", scheduleMotionUpdate, { passive: true });
+      window.addEventListener("resize", scheduleMotionUpdate, { passive: true });
+      updateStackingCards();
+      updateScheduleFlow();
 
       schedBtns.forEach((btn) => {
         btn.addEventListener("click", () => {
