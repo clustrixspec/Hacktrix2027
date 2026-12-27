@@ -3419,9 +3419,9 @@
     // https://script.google.com/home/projects/1myB05iksF-UeGy-eBF1HUQKnDvZURkb5eEgHUUO2nzoJBFYjm5eso9E-/edit?hl=ko
     // IMPORTANT: Replace with deployed Web App /exec URL (NOT /edit).
     const REGISTRATION_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxjBL59JYCWeCPe7TDbv8kFwHrZ5WDL058wSq_bGX35wuAwX_QDfyBNVMzDwtmcgW1P/exec";
-    // Temporary offset for the 6 existing test/blank rows currently in the old Sheet (1 test + 5 accidental Admin POST rows).
-    // Automatically set to 0 once you redeploy the updated Code.gs below (which sends supportsAdmin: true and counts ONLY completed registrations).
-    const LIVE_COUNT_BASELINE = 6;
+    // Temporary offset for the 7 existing test/blank rows currently in the old Sheet.
+    // Automatically ignored once you redeploy the updated Code.gs (which sends supportsAdmin: true and counts ONLY completed registrations).
+    const LIVE_COUNT_BASELINE = 7;
     const CLUSTRIX_BG_IMAGE_SRC = "./assets/aistudio/Your_paragraph_text_20261222_132947_0000_97fd1493.png";
     // Decoded directly from your uploaded PhonePe QR (IMG_20261227_073429_212a974b.jpg)
     const UPI_PAYEE_ID = "9963686126@ybl";
@@ -3442,8 +3442,10 @@
         2. Scroll to "Script Properties" > Add script property:
              Property: ADMIN_PASSWORD
              Value:    <your private strong password>
-        3. Deploy > New Deployment > Web App
+        3. Deploy > New deployment (or Manage deployments > Edit pencil icon
+             > Version: "New version" > Deploy!) as Web App:
              Execute as: Me | Who has access: Anyone
+           (IMPORTANT: Just clicking Save does NOT update the live /exec URL!)
         4. Paste the /exec URL into REGISTRATION_WEBHOOK_URL above.
       (To change the password later, just update ADMIN_PASSWORD in Script Properties.)
       ------------------------------------------------------------------------
@@ -3459,9 +3461,11 @@
 
       function verifyAdmin(password) {
         var expected = PropertiesService.getScriptProperties().getProperty("ADMIN_PASSWORD") || "";
-        if (!expected) return { ok: false, error: "ADMIN_PASSWORD is not set in Script Properties yet." };
-        if (!safeEqual(password, expected)) return { ok: false, error: "Invalid admin password." };
-        return { ok: true };
+        if (!expected) return { ok: false, authenticated: false, error: "ADMIN_PASSWORD is not set in Script Properties yet." };
+        if (typeof password !== "string" || !password || !safeEqual(password, expected)) {
+          return { ok: false, authenticated: false, error: "Invalid admin password." };
+        }
+        return { ok: true, authenticated: true };
       }
 
       function jsonOut(obj) {
@@ -3515,18 +3519,20 @@
         return total;
       }
 
-      // Public count-only endpoint (never returns participant PII!)
+      // Public count-only endpoint (never returns participant PII or password!)
       function doGet() {
         var ss = SpreadsheetApp.getActiveSpreadsheet();
         var sh = ss.getSheetByName("Registrations") || ss.getSheets()[0];
         var count = countCompletedRegistrations(sh);
+        var hasAdminPwd = Boolean(PropertiesService.getScriptProperties().getProperty("ADMIN_PASSWORD"));
         return jsonOut({
           ok: true,
           count: count,
           maxTeams: 70,
           remaining: Math.max(0, 70 - count),
           closed: count >= 70,
-          supportsAdmin: true
+          supportsAdmin: true,
+          adminConfigured: hasAdminPwd
         });
       }
 
@@ -3539,7 +3545,7 @@
         if (action === "admin_verify" || action === "admin_list") {
           var auth = verifyAdmin(data.password);
           if (!auth.ok) return jsonOut(auth);
-          return jsonOut({ ok: true, maxTeams: 70, teams: readAllTeams(sh) });
+          return jsonOut({ ok: true, authenticated: true, maxTeams: 70, teams: readAllTeams(sh) });
         }
 
         if (action === "checkin") {
@@ -3673,7 +3679,7 @@
         }
       } catch (_) {}
 
-      let liveCountState = { count: 0, maxTeams: MAX_TEAMS, isLive: false, syncing: false, supportsAdmin: null, lastUpdatedAt: null };
+      let liveCountState = { count: 0, maxTeams: MAX_TEAMS, isLive: false, syncing: false, supportsAdmin: null, adminConfigured: null, lastUpdatedAt: null };
 
       function isWebhookConfigured() {
         return typeof REGISTRATION_WEBHOOK_URL === "string" &&
@@ -3777,6 +3783,7 @@
             if (data && typeof data.count === "number" && Number.isFinite(data.count) && data.count >= 0) {
               const upgradedBackend = data.supportsAdmin === true;
               liveCountState.supportsAdmin = upgradedBackend;
+              liveCountState.adminConfigured = upgradedBackend ? data.adminConfigured === true : null;
               const baseline = (!upgradedBackend && Number.isFinite(LIVE_COUNT_BASELINE) && LIVE_COUNT_BASELINE > 0)
                 ? Math.floor(LIVE_COUNT_BASELINE)
                 : 0;
@@ -4698,6 +4705,9 @@
       }
 
       async function adminApiCall(payload) {
+        if (liveCountState.supportsAdmin !== true) {
+          throw new Error("Updated Code.gs is not deployed yet.");
+        }
         const res = await fetch(REGISTRATION_WEBHOOK_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -4999,12 +5009,12 @@
           orgExportStatus.textContent = "Refreshing registered teams from Google Sheet…";
           try {
             const res = await adminApiCall({ action: "admin_list", password: adminSessionPassword });
-            if (!res.ok) {
-              orgExportStatus.textContent = res.error || "Session rejected. Please sign in again.";
-              if (/invalid|unauth|not set/i.test(res.error || "")) lockAdminDashboard();
+            if (!res || res.ok !== true || res.authenticated !== true || !Array.isArray(res.teams)) {
+              orgExportStatus.textContent = (res && res.error) || "Session rejected. Please sign in again.";
+              lockAdminDashboard();
               return;
             }
-            adminTeamsCache = Array.isArray(res.teams) ? res.teams : [];
+            adminTeamsCache = res.teams;
             updateKpis();
             renderTeamsTable();
             renderCheckinLog();
@@ -5178,13 +5188,6 @@
             adminLoginError.textContent = "Deploy Code.gs with ADMIN_PASSWORD in Script Properties and paste your /exec URL first.";
             return;
           }
-          if (liveCountState.supportsAdmin !== true) {
-            await fetchLiveRegistrationCount();
-          }
-          if (liveCountState.supportsAdmin === false) {
-            adminLoginError.textContent = "Your deployed Google Apps Script is still running an older version that adds a blank row on login requests. Paste and redeploy the updated Code.gs from this file (with ADMIN_PASSWORD in Script Properties) before signing in.";
-            return;
-          }
           const pwd = adminPasswordInput.value;
           if (!pwd) {
             adminLoginError.textContent = "Please enter your admin password.";
@@ -5194,16 +5197,28 @@
           adminLoginSubmitBtn.disabled = true;
           adminLoginSubmitBtn.textContent = "Verifying…";
           try {
+            // Always verify the live Apps Script supports server-side Admin Login (fail-closed!)
+            await fetchLiveRegistrationCount();
+            if (liveCountState.supportsAdmin !== true) {
+              adminLoginError.textContent = liveCountState.supportsAdmin === false
+                ? "Your live Google Apps Script is still on the old version. Paste the updated Code.gs from index.html, add ADMIN_PASSWORD in Project Settings → Script Properties, then click Deploy → Manage deployments → Edit → New version → Deploy."
+                : "Could not reach your Google Apps Script deployment to verify Admin Login. Please try again.";
+              return;
+            }
+            if (liveCountState.adminConfigured === false) {
+              adminLoginError.textContent = "ADMIN_PASSWORD is not set in Google Apps Script → Project Settings → Script Properties yet.";
+              return;
+            }
             const resp = await adminApiCall({ action: "admin_verify", password: pwd });
-            if (!resp.ok) {
-              adminLoginError.textContent = resp.error || "Invalid admin password.";
+            if (!resp || resp.ok !== true || resp.authenticated !== true || !Array.isArray(resp.teams)) {
+              adminLoginError.textContent = (resp && resp.error) || "Invalid admin password. Only the ADMIN_PASSWORD set in Apps Script is accepted.";
               adminPasswordInput.focus();
               return;
             }
             adminSessionPassword = pwd;
             adminPasswordInput.value = "";
             closeModal("adminLoginModal");
-            mountAdminDashboard(resp.teams || []);
+            mountAdminDashboard(resp.teams);
           } catch (_) {
             adminLoginError.textContent = "Unable to verify password with Google Apps Script. Check your /exec deployment.";
           } finally {
