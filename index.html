@@ -2919,7 +2919,7 @@
             </div>
             <div class="cta-live-meta">
               <span id="ctaSlotsRemaining">70 slots remaining</span>
-              <span class="cta-live-source" id="ctaLiveSource">This browser</span>
+              <span class="cta-live-source" id="ctaLiveSource">Live · Google Sheet</span>
             </div>
           </div>
 
@@ -3243,7 +3243,7 @@
             </div>
             <div class="slot-status-top" style="font-size:0.72rem;color:var(--text-muted);">
               <span class="slot-remaining-mono" id="modalSlotsRemaining">70 slots remaining</span>
-              <span id="modalLiveSource">Local count (configure /exec URL for live sync)</span>
+              <span id="modalLiveSource">Live tracker · syncing with Google Sheet…</span>
             </div>
           </div>
 
@@ -3419,6 +3419,9 @@
     // https://script.google.com/home/projects/1myB05iksF-UeGy-eBF1HUQKnDvZURkb5eEgHUUO2nzoJBFYjm5eso9E-/edit?hl=ko
     // IMPORTANT: Replace with deployed Web App /exec URL (NOT /edit).
     const REGISTRATION_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxjBL59JYCWeCPe7TDbv8kFwHrZ5WDL058wSq_bGX35wuAwX_QDfyBNVMzDwtmcgW1P/exec";
+    // Baseline offset to zero out the 1 existing test row in the Google Sheet so live tracking starts at 0 / 70.
+    // If you delete that test row from your Sheet, change LIVE_COUNT_BASELINE to 0.
+    const LIVE_COUNT_BASELINE = 1;
     const CLUSTRIX_BG_IMAGE_SRC = "./assets/aistudio/Your_paragraph_text_20261222_132947_0000_97fd1493.png";
     // Decoded directly from your uploaded PhonePe QR (IMG_20261227_073429_212a974b.jpg)
     const UPI_PAYEE_ID = "9963686126@ybl";
@@ -3613,7 +3616,16 @@
       /* ----------------------------------------------------------------
          2. Helpers: Storage, CSV Export & Live Registration Count
          ---------------------------------------------------------------- */
-      let liveCountState = { count: null, maxTeams: MAX_TEAMS, isLive: false, syncing: false };
+      // One-time cleanup of any old local test registrations so browsers never show stale counts
+      try {
+        if (!localStorage.getItem("hacktrix_2k27_live_only_v1")) {
+          localStorage.removeItem(STORAGE_KEY);
+          localStorage.removeItem(CHECKIN_KEY);
+          localStorage.setItem("hacktrix_2k27_live_only_v1", "1");
+        }
+      } catch (_) {}
+
+      let liveCountState = { count: 0, maxTeams: MAX_TEAMS, isLive: false, syncing: false, lastUpdatedAt: null };
 
       function isWebhookConfigured() {
         return typeof REGISTRATION_WEBHOOK_URL === "string" &&
@@ -3642,9 +3654,9 @@
         try { localStorage.setItem(CHECKIN_KEY, JSON.stringify(list)); return true; } catch (_) { return false; }
       }
 
+      // Live-only count: NEVER falls back to localStorage test entries
       function getActiveCount() {
-        if (liveCountState.isLive && typeof liveCountState.count === "number") return liveCountState.count;
-        return getRegistrations().length;
+        return Math.max(0, Number(liveCountState.count) || 0);
       }
 
       function refreshSlotUI() {
@@ -3655,13 +3667,13 @@
         const isFull = count >= maxTeams;
 
         const sourceLabel = liveCountState.isLive
-          ? "Live global count"
-          : (isWebhookConfigured() ? "Local fallback (sync pending)" : "This browser only");
+          ? "Live · Google Sheet"
+          : (liveCountState.syncing ? "Syncing live count…" : "Live tracker ready");
         const modalSource = liveCountState.syncing
           ? "Refreshing live count…"
           : (liveCountState.isLive
-            ? "Live count synced from organizer endpoint"
-            : (isWebhookConfigured() ? "Waiting for endpoint response" : "Local count · set /exec URL for live sync"));
+            ? "Live count synced from Google Sheet"
+            : "Waiting for live Google Sheet response…");
         const remText = isFull ? "All slots filled" : `${remaining} slot${remaining === 1 ? "" : "s"} remaining`;
 
         const ctaCounter = document.getElementById("ctaLiveCounter");
@@ -3715,13 +3727,15 @@
           if (res.ok) {
             const data = await res.json();
             if (data && typeof data.count === "number" && Number.isFinite(data.count) && data.count >= 0) {
-              liveCountState.count = Math.floor(data.count);
+              const baseline = Number.isFinite(LIVE_COUNT_BASELINE) && LIVE_COUNT_BASELINE > 0 ? Math.floor(LIVE_COUNT_BASELINE) : 0;
+              liveCountState.count = Math.max(0, Math.floor(data.count) - baseline);
               if (typeof data.maxTeams === "number" && data.maxTeams > 0) liveCountState.maxTeams = Math.floor(data.maxTeams);
               liveCountState.isLive = true;
+              liveCountState.lastUpdatedAt = Date.now();
             }
           }
         } catch (_) {
-          // Graceful local fallback
+          // Keep last verified live count (0 before first sync); never fall back to localStorage
         } finally {
           liveCountState.syncing = false;
           refreshSlotUI();
@@ -3736,7 +3750,13 @@
       fetchLiveRegistrationCount();
       setInterval(() => {
         if (document.visibilityState === "visible" && isWebhookConfigured()) fetchLiveRegistrationCount();
-      }, 30000);
+      }, 15000);
+      window.addEventListener("focus", () => {
+        if (isWebhookConfigured()) fetchLiveRegistrationCount();
+      });
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && isWebhookConfigured()) fetchLiveRegistrationCount();
+      });
 
       function csvCell(val) {
         let str = String(val == null ? "" : val);
@@ -4437,8 +4457,9 @@
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify(payload)
           });
-          setTimeout(fetchLiveRegistrationCount, 1500);
-          return "Saved locally and dispatched to the HACKTRIX 2K27 Google Sheet webhook.";
+          setTimeout(fetchLiveRegistrationCount, 1200);
+          setTimeout(fetchLiveRegistrationCount, 3500);
+          return "Registration submitted to the live HACKTRIX 2K27 Google Sheet.";
         } catch (_) {
           return "Saved locally. Sync will require connectivity.";
         }
@@ -4500,9 +4521,7 @@
           checkedInAtIST: ""
         };
 
-        currentList.push(storedRecord);
-        saveRegistrations(currentList);
-        if (liveCountState.isLive && typeof liveCountState.count === "number") liveCountState.count += 1;
+        // Keep live count authoritative from Google Sheet (re-fetched right after webhook dispatch)
         refreshSlotUI();
 
         document.getElementById("generatedRegId").textContent = regId;
