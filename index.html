@@ -3419,9 +3419,9 @@
     // https://script.google.com/home/projects/1myB05iksF-UeGy-eBF1HUQKnDvZURkb5eEgHUUO2nzoJBFYjm5eso9E-/edit?hl=ko
     // IMPORTANT: Replace with deployed Web App /exec URL (NOT /edit).
     const REGISTRATION_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxjBL59JYCWeCPe7TDbv8kFwHrZ5WDL058wSq_bGX35wuAwX_QDfyBNVMzDwtmcgW1P/exec";
-    // Baseline offset to zero out the 1 existing test row in the Google Sheet so live tracking starts at 0 / 70.
-    // If you delete that test row from your Sheet, change LIVE_COUNT_BASELINE to 0.
-    const LIVE_COUNT_BASELINE = 1;
+    // Temporary offset for the 6 existing test/blank rows currently in the old Sheet (1 test + 5 accidental Admin POST rows).
+    // Automatically set to 0 once you redeploy the updated Code.gs below (which sends supportsAdmin: true and counts ONLY completed registrations).
+    const LIVE_COUNT_BASELINE = 6;
     const CLUSTRIX_BG_IMAGE_SRC = "./assets/aistudio/Your_paragraph_text_20261222_132947_0000_97fd1493.png";
     // Decoded directly from your uploaded PhonePe QR (IMG_20261227_073429_212a974b.jpg)
     const UPI_PAYEE_ID = "9963686126@ybl";
@@ -3498,26 +3498,51 @@
         return teams;
       }
 
+      // Count ONLY genuine completed registrations (valid HTX2K27 Reg ID + Team Name + UTR)
+      function countCompletedRegistrations(sh) {
+        var values = sh.getDataRange().getValues();
+        var seen = {};
+        var total = 0;
+        for (var i = 1; i < values.length; i++) {
+          var regId = String(values[i][0] || "").trim().toUpperCase();
+          var teamName = String(values[i][2] || "").trim();
+          var utr = String(values[i][9] || "").trim();
+          if (regId.indexOf("HTX2K27-") === 0 && teamName && utr && !seen[regId]) {
+            seen[regId] = true;
+            total++;
+          }
+        }
+        return total;
+      }
+
       // Public count-only endpoint (never returns participant PII!)
       function doGet() {
         var ss = SpreadsheetApp.getActiveSpreadsheet();
         var sh = ss.getSheetByName("Registrations") || ss.getSheets()[0];
-        var count = Math.max(0, sh.getLastRow() - 1);
-        return jsonOut({ count: count, maxTeams: 70 });
+        var count = countCompletedRegistrations(sh);
+        return jsonOut({
+          ok: true,
+          count: count,
+          maxTeams: 70,
+          remaining: Math.max(0, 70 - count),
+          closed: count >= 70,
+          supportsAdmin: true
+        });
       }
 
       function doPost(e) {
-        var data = JSON.parse(e.postData.contents || "{}");
+        var data = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+        var action = String(data.action || "").trim();
         var ss = SpreadsheetApp.getActiveSpreadsheet();
         var sh = ss.getSheetByName("Registrations") || ss.getSheets()[0];
 
-        if (data.action === "admin_verify" || data.action === "admin_list") {
+        if (action === "admin_verify" || action === "admin_list") {
           var auth = verifyAdmin(data.password);
           if (!auth.ok) return jsonOut(auth);
           return jsonOut({ ok: true, maxTeams: 70, teams: readAllTeams(sh) });
         }
 
-        if (data.action === "checkin") {
+        if (action === "checkin") {
           var authCheck = verifyAdmin(data.password);
           if (!authCheck.ok) return jsonOut(authCheck);
           var targetId = String(data.regId || "").trim().toUpperCase();
@@ -3534,13 +3559,36 @@
           return jsonOut({ ok: false, error: "Team ID not found in Registrations sheet." });
         }
 
+        // Strict guard: ONLY explicit, completed registration submissions add a row
+        if (action !== "register") {
+          return jsonOut({ ok: false, error: "Unknown action ignored." });
+        }
+        var regId = String(data.regId || "").trim().toUpperCase();
+        var teamName = String(data.teamName || "").trim();
+        var leader = String(data.leader || "").trim();
+        var email = String(data.email || "").trim();
+        var phone = String(data.phone || "").trim();
+        var track = String(data.track || "").trim();
+        var utr = String(data.utr || "").trim();
+        if (regId.indexOf("HTX2K27-") !== 0 || !teamName || !leader || !email || !phone || !track || !utr || data.paymentConfirmed !== true) {
+          return jsonOut({ ok: false, error: "Incomplete registration ignored." });
+        }
+
+        // Deduplicate by Reg ID or UTR so double-clicks never double-count
+        var rows = sh.getDataRange().getValues();
+        for (var r = 1; r < rows.length; r++) {
+          if (String(rows[r][0] || "").trim().toUpperCase() === regId || String(rows[r][9] || "").trim() === utr) {
+            return jsonOut({ ok: true, duplicate: true, regId: regId });
+          }
+        }
+
         sh.appendRow([
-          data.regId, data.event, data.teamName, data.leader, data.email,
-          data.phone, data.track, data.size, data.amount, data.utr,
+          regId, data.event, teamName, leader, email,
+          phone, track, data.size, data.amount, utr,
           data.proofName || "", (data.members || []).join(" | "),
           data.createdAt, "Pending", "", ""
         ]);
-        return jsonOut({ ok: true, regId: data.regId });
+        return jsonOut({ ok: true, regId: regId, count: countCompletedRegistrations(sh) });
       }
       ========================================================================
     */
@@ -3625,7 +3673,7 @@
         }
       } catch (_) {}
 
-      let liveCountState = { count: 0, maxTeams: MAX_TEAMS, isLive: false, syncing: false, lastUpdatedAt: null };
+      let liveCountState = { count: 0, maxTeams: MAX_TEAMS, isLive: false, syncing: false, supportsAdmin: null, lastUpdatedAt: null };
 
       function isWebhookConfigured() {
         return typeof REGISTRATION_WEBHOOK_URL === "string" &&
@@ -3727,7 +3775,11 @@
           if (res.ok) {
             const data = await res.json();
             if (data && typeof data.count === "number" && Number.isFinite(data.count) && data.count >= 0) {
-              const baseline = Number.isFinite(LIVE_COUNT_BASELINE) && LIVE_COUNT_BASELINE > 0 ? Math.floor(LIVE_COUNT_BASELINE) : 0;
+              const upgradedBackend = data.supportsAdmin === true;
+              liveCountState.supportsAdmin = upgradedBackend;
+              const baseline = (!upgradedBackend && Number.isFinite(LIVE_COUNT_BASELINE) && LIVE_COUNT_BASELINE > 0)
+                ? Math.floor(LIVE_COUNT_BASELINE)
+                : 0;
               liveCountState.count = Math.max(0, Math.floor(data.count) - baseline);
               if (typeof data.maxTeams === "number" && data.maxTeams > 0) liveCountState.maxTeams = Math.floor(data.maxTeams);
               liveCountState.isLive = true;
@@ -4514,6 +4566,7 @@
           email,
           phone,
           utr,
+          paymentConfirmed: true,
           proofName: attachedProof ? `${attachedProof.name} (${attachedProof.sizeLabel})` : "",
           members,
           createdAt: new Date().toISOString(),
@@ -5123,6 +5176,13 @@
           adminLoginError.textContent = "";
           if (!isWebhookConfigured()) {
             adminLoginError.textContent = "Deploy Code.gs with ADMIN_PASSWORD in Script Properties and paste your /exec URL first.";
+            return;
+          }
+          if (liveCountState.supportsAdmin !== true) {
+            await fetchLiveRegistrationCount();
+          }
+          if (liveCountState.supportsAdmin === false) {
+            adminLoginError.textContent = "Your deployed Google Apps Script is still running an older version that adds a blank row on login requests. Paste and redeploy the updated Code.gs from this file (with ADMIN_PASSWORD in Script Properties) before signing in.";
             return;
           }
           const pwd = adminPasswordInput.value;
