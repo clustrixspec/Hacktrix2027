@@ -3151,8 +3151,8 @@
     }
     .mascot-bubble {
       position: relative;
-      max-width: 228px;
-      padding: 10px 14px;
+      max-width: 256px;
+      padding: 11px 14px;
       border-radius: 14px 14px 4px 14px;
       background: rgba(11, 16, 28, 0.92);
       backdrop-filter: blur(12px);
@@ -3174,6 +3174,22 @@
       pointer-events: auto;
     }
     .mascot-bubble strong { color: var(--accent); font-weight: 600; }
+    .mascot-cta-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 7px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--accent);
+      font-family: var(--font-body);
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: color 160ms ease, transform 160ms ease;
+    }
+    .mascot-cta-link:hover { color: #bae6fd; transform: translateX(2px); }
     .mascot-row {
       display: flex;
       align-items: flex-end;
@@ -4596,7 +4612,7 @@
     <div class="mascot-bubble" id="mascotBubble" role="status" aria-live="polite"></div>
     <div class="mascot-row">
       <button type="button" class="mascot-dismiss" id="mascotDismissBtn" aria-label="Hide mascot" title="Hide mascot">&times;</button>
-      <button type="button" class="mascot-btn" id="mascotBtn" aria-label="Interact with Clustrix Bot">
+      <button type="button" class="mascot-btn" id="mascotBtn" aria-label="Interact with Clustrix Bot for motivation">
         <span class="mascot-ring" aria-hidden="true"></span>
         <span class="mascot-shadow" aria-hidden="true"></span>
         <svg class="mascot-svg" id="mascotSvg" data-expr="normal" viewBox="0 0 72 78" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -7341,19 +7357,50 @@
       const mascotEyes = document.getElementById("mascotEyes");
       let mascotBubbleTimer = null;
       let mascotTipIndex = 0;
+      let mascotBubbleHovered = false;
       const mascotClickTips = [
-        "Beep boop! <strong>19–20 Feb 2027</strong> · 09:00 AM IST sharp!",
-        "Teams of <strong>3 (₹1,197)</strong> or <strong>4 (₹1,596)</strong> — max 70 teams!",
-        "Scroll up anytime to rewind the 3D warp transition!",
-        "Click <strong>Explore Tracks</strong> to pick your challenge arena!"
+        "Every great product started with someone saying <strong>let's build it!</strong> Make HACKTRIX 2K27 your launchpad.",
+        "You don't need to know everything to start — <strong>24 hours</strong> of curiosity can change your whole journey!",
+        "Great ideas stay dreams until you ship them. Grab 3–4 friends and compete for <strong>₹60,000</strong> in prizes!",
+        "Your next breakthrough, mentor, or best teammate could be waiting at <strong>SPEC Maisammaguda</strong> on Feb 19!",
+        "Doubt stops more builders than bugs ever do. <strong>Step into the arena</strong> and surprise yourself!",
+        "One sleepless weekend can give you a portfolio project, real skills, and <strong>memories for a lifetime</strong>.",
+        "Don't just watch others innovate — <strong>be the team on stage</strong> pitching when the timer hits zero!",
+        "Only <strong>70 teams</strong> get in. Take the leap today, back your instincts, and build something bold!",
+        "Mistakes are just drafts of genius. Come experiment, learn fast, and <strong>level up in 24 hours</strong>!",
+        "Big rewards belong to builders who show up. Ready to turn <strong>coffee & code</strong> into victory?"
       ];
 
-      function showMascotMessage(htmlMsg, ms = 3600) {
+      function showMascotMessage(htmlMsg, ms = 3600, showCta = false) {
         if (!mascotBubble || !mascotWidget || mascotWidget.classList.contains("is-hidden")) return;
-        mascotBubble.innerHTML = htmlMsg;
+        const ctaHtml = showCta
+          ? '<br><button type="button" class="mascot-cta-link" data-mascot-register>Register your team &rarr;</button>'
+          : "";
+        mascotBubble.innerHTML = htmlMsg + ctaHtml;
         mascotBubble.classList.add("show");
         if (mascotBubbleTimer) clearTimeout(mascotBubbleTimer);
-        mascotBubbleTimer = setTimeout(() => mascotBubble.classList.remove("show"), ms);
+        mascotBubbleTimer = setTimeout(() => {
+          if (!mascotBubbleHovered) mascotBubble.classList.remove("show");
+        }, ms);
+      }
+
+      if (mascotBubble) {
+        mascotBubble.addEventListener("mouseenter", () => {
+          mascotBubbleHovered = true;
+          if (mascotBubbleTimer) clearTimeout(mascotBubbleTimer);
+        });
+        mascotBubble.addEventListener("mouseleave", () => {
+          mascotBubbleHovered = false;
+          if (mascotBubbleTimer) clearTimeout(mascotBubbleTimer);
+          mascotBubbleTimer = setTimeout(() => mascotBubble.classList.remove("show"), 2000);
+        });
+        mascotBubble.addEventListener("click", (e) => {
+          const trigger = e.target && e.target.closest("[data-mascot-register]");
+          if (!trigger) return;
+          mascotBubble.classList.remove("show");
+          const regBtn = document.querySelector("[data-open-register]");
+          if (regBtn) regBtn.click();
+        });
       }
 
       const mascotSvg = document.getElementById("mascotSvg");
@@ -7387,7 +7434,7 @@
           mascotBtn.classList.add("boost");
           const party = ["happy", "excited", "love", "cool", "wink"];
           setMascotExpression(party[mascotTipIndex % party.length]);
-          showMascotMessage(mascotClickTips[mascotTipIndex % mascotClickTips.length], 4200);
+          showMascotMessage(mascotClickTips[mascotTipIndex % mascotClickTips.length], 5400, true);
           mascotTipIndex++;
         });
       }
@@ -7875,5 +7922,6 @@
       refreshSlotUI();
     })();
   </script>
+
 </body>
 </html>
