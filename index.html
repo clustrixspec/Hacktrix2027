@@ -1961,6 +1961,20 @@
       background: rgba(255, 255, 255, 0.035);
       border: 1px solid var(--border);
     }
+    a.end-logo-link {
+      text-decoration: none;
+      color: inherit;
+      cursor: pointer;
+      transition: border-color 200ms ease, background 200ms ease, box-shadow 200ms ease, transform 200ms var(--ease-out);
+    }
+    a.end-logo-link:hover,
+    a.end-logo-link:focus-visible {
+      border-color: var(--accent-border);
+      background: rgba(56, 189, 248, 0.08);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 18px rgba(56, 189, 248, 0.16);
+      transform: translateY(-2px);
+      outline: none;
+    }
 
     .end-logo-slot img { height: 40px; width: auto; max-width: 132px; object-fit: contain; }
     .brand-logo-img {
@@ -3851,62 +3865,300 @@
 
 
     /* ------------------------------------------------------------------
-       25. Minimal Section Transition Switch (Visible, Silky, Replayable)
+       25. Modern Pop-Up Reveal Transition Effect (All Sections, Index 0 -> End)
        ------------------------------------------------------------------ */
-    .zoom-stage > section {
+    .zoom-stage > section.pop-section {
       position: relative !important;
-      transition:
-        opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
-        transform 740ms cubic-bezier(0.22, 1, 0.36, 1);
+      opacity: 0;
+      transform: translate3d(0, 48px, 0) scale(0.92);
+      transform-origin: center top;
       will-change: opacity, transform;
+      transition:
+        opacity 320ms ease-out,
+        transform 320ms ease-out;
     }
-    .zoom-stage > section.sec-transition {
-      opacity: 0.22 !important;
-      transform: translate3d(0, 42px, 0) scale(0.955) !important;
+    .zoom-stage > section.pop-section.pop-in-view {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+      transition:
+        opacity 640ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 760ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .zoom-stage > section.sec-transition.sec-in-view {
+
+    /* Keep #tracks itself un-transformed so position: sticky on .tracks-sticky-stage works flawlessly on every device */
+    .zoom-stage > section#tracks.pop-section,
+    .zoom-stage > section#tracks.pop-section.pop-in-view {
       opacity: 1 !important;
-      transform: translate3d(0, 0, 0) scale(1) !important;
+      transform: none !important;
+      transition: none !important;
+      will-change: auto;
     }
-    /* Crisp glowing divider sweep + soft radial portal pulse between sections */
+
+    /* Crisp glowing top divider sweep synchronized with section pop-up */
     .zoom-stage > section.section-divider::before {
       content: "";
       position: absolute;
       top: 0;
       left: 50%;
-      width: min(820px, 86%);
+      width: min(840px, 88%);
       height: 1.5px;
       transform: translateX(-50%) scaleX(0);
       transform-origin: center center;
       background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.85) 35%, #e0f2fe 50%, rgba(129, 140, 248, 0.85) 65%, transparent);
-      box-shadow: 0 0 18px rgba(56, 189, 248, 0.55);
-      transition: transform 820ms cubic-bezier(0.22, 1, 0.36, 1), opacity 600ms ease;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.5);
+      transition: transform 420ms ease-out, opacity 320ms ease-out;
       opacity: 0;
       pointer-events: none;
     }
-    .zoom-stage > section.section-divider.sec-in-view::before {
+    .zoom-stage > section.section-divider.pop-in-view::before {
       transform: translateX(-50%) scaleX(1);
       opacity: 1;
+      transition: transform 820ms cubic-bezier(0.22, 1, 0.36, 1) 60ms, opacity 600ms ease 60ms;
     }
-    /* Subtle inner header glide for crisp section handoff */
-    .zoom-stage > section.sec-transition .section-header {
-      opacity: 0.35;
-      transform: translate3d(0, 20px, 0);
-      transition: opacity 640ms cubic-bezier(0.22, 1, 0.36, 1) 80ms, transform 680ms cubic-bezier(0.22, 1, 0.36, 1) 80ms;
+
+    /* Subtle element-type pop-up variations with crisp staggered delays */
+    .zoom-stage [data-pop] {
+      opacity: 0;
+      will-change: opacity, transform;
+      transition:
+        opacity 220ms ease-out 0ms,
+        transform 220ms ease-out 0ms;
     }
-    .zoom-stage > section.sec-transition.sec-in-view .section-header {
+    /* Headings: fade in + slide upward */
+    .zoom-stage [data-pop="heading"] {
+      transform: translate3d(0, 26px, 0);
+    }
+    /* Body text: gentle upward reveal */
+    .zoom-stage [data-pop="text"] {
+      transform: translate3d(0, 18px, 0);
+    }
+    /* Images & icons: smooth scale-up + fade-in */
+    .zoom-stage [data-pop="image"] {
+      transform: translate3d(0, 10px, 0) scale(0.84);
+      transform-origin: center center;
+    }
+    /* Cards & sticky tracks stage: pop-up from slightly smaller scale(0.92) */
+    .zoom-stage [data-pop="card"],
+    .zoom-stage [data-pop="stage"] {
+      transform: translate3d(0, 32px, 0) scale(0.92);
+      transform-origin: center top;
+    }
+    /* Buttons: subtle scale-up + fade-in */
+    .zoom-stage [data-pop="button"] {
+      transform: translate3d(0, 12px, 0) scale(0.89);
+      transform-origin: center center;
+    }
+
+    /* Revealed state when parent section enters viewport */
+    .zoom-stage > section.pop-in-view [data-pop] {
       opacity: 1;
-      transform: translate3d(0, 0, 0);
+      transform: translate3d(0, 0, 0) scale(1);
+      transition:
+        opacity 600ms cubic-bezier(0.22, 1, 0.36, 1) var(--pop-delay, 0ms),
+        transform 680ms cubic-bezier(0.22, 1, 0.36, 1) var(--pop-delay, 0ms);
     }
-    /* Keep sticky tracks stage free of ancestor transform so position:sticky always works cleanly */
-    .zoom-stage > section#tracks.sec-transition,
-    .zoom-stage > section#tracks.sec-transition.sec-in-view {
+    .zoom-stage > section.pop-in-view [data-pop="stage"] {
+      transition:
+        opacity 660ms cubic-bezier(0.22, 1, 0.36, 1) var(--pop-delay, 80ms),
+        transform 780ms cubic-bezier(0.22, 1, 0.36, 1) var(--pop-delay, 80ms);
+    }
+    .zoom-stage > section.pop-in-view [data-pop="button"] {
+      transition:
+        opacity 480ms cubic-bezier(0.22, 1, 0.36, 1) var(--pop-delay, 0ms),
+        transform 540ms cubic-bezier(0.22, 1, 0.36, 1) var(--pop-delay, 0ms);
+    }
+    /* Keep interactive hover responses crisp with zero stagger delay */
+    .zoom-stage > section.pop-in-view [data-pop="card"]:hover,
+    .zoom-stage > section.pop-in-view [data-pop="button"]:hover,
+    .zoom-stage > section.pop-in-view [data-pop="image"]:hover {
+      transition-delay: 0ms !important;
+    }
+    /* Never leave sticky tracks stage hidden when a filter pill hides scroll runway */
+    .tracks-scroll-runway.is-filtered .tracks-sticky-stage[data-pop="stage"] {
+      opacity: 1 !important;
       transform: none !important;
     }
+
+    @media (max-width: 768px) {
+      .zoom-stage > section.pop-section {
+        transform: translate3d(0, 32px, 0) scale(0.93);
+      }
+      .zoom-stage [data-pop="card"],
+      .zoom-stage [data-pop="stage"] {
+        transform: translate3d(0, 24px, 0) scale(0.93);
+      }
+    }
+
+    /* ------------------------------------------------------------------
+       26. Connect With Us Section
+       ------------------------------------------------------------------ */
+    .connect-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+      max-width: 980px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .connect-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+      padding: 28px 22px 24px;
+      border-radius: 18px;
+      text-decoration: none;
+      color: var(--text);
+      overflow: hidden;
+      min-width: 0;
+      transition:
+        transform 240ms var(--ease-out),
+        border-color 240ms var(--ease-out),
+        box-shadow 240ms var(--ease-out),
+        background 240ms var(--ease-out);
+    }
+    .connect-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(80% 70% at 50% 0%, var(--connect-glow, rgba(56, 189, 248, 0.14)), transparent 70%);
+      opacity: 0.7;
+      transition: opacity 240ms ease;
+      pointer-events: none;
+    }
+    .connect-card:hover {
+      border-color: var(--connect-border, rgba(56, 189, 248, 0.42));
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.5), 0 0 28px var(--connect-glow, rgba(56, 189, 248, 0.18));
+      transform: translate3d(0, -4px, 0);
+    }
+    .connect-card:hover::before { opacity: 1; }
+    .connect-card--ig {
+      --connect-glow: rgba(244, 114, 182, 0.18);
+      --connect-border: rgba(244, 114, 182, 0.42);
+      --connect-color: #f472b6;
+    }
+    .connect-card--li {
+      --connect-glow: rgba(56, 189, 248, 0.18);
+      --connect-border: rgba(56, 189, 248, 0.46);
+      --connect-color: #38bdf8;
+    }
+    .connect-card--gm {
+      --connect-glow: rgba(129, 140, 248, 0.18);
+      --connect-border: rgba(129, 140, 248, 0.46);
+      --connect-color: #a5b4fc;
+    }
+    .connect-icon {
+      position: relative;
+      z-index: 1;
+      width: 54px;
+      height: 54px;
+      border-radius: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--connect-color, var(--accent));
+      background: rgba(12, 16, 26, 0.88);
+      border: 1px solid var(--connect-border, rgba(56, 189, 248, 0.34));
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
+      transition: transform 240ms var(--ease-out);
+    }
+    .connect-card:hover .connect-icon { transform: scale(1.08); }
+    .connect-meta {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      min-width: 0;
+    }
+    .connect-platform {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--connect-color, var(--accent));
+    }
+    .connect-handle {
+      font-family: var(--font-heading);
+      font-size: clamp(0.95rem, 1.35vw, 1.12rem);
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.3;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+    .connect-sub {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+      max-width: 24ch;
+    }
+    .connect-action-row {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: auto;
+      padding-top: 6px;
+    }
+    .connect-arrow {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--connect-color, var(--accent));
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .connect-copy-btn {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(15, 20, 32, 0.85);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color 180ms ease, border-color 180ms ease, background 180ms ease;
+    }
+    .connect-copy-btn:hover {
+      color: var(--text);
+      border-color: var(--connect-border);
+    }
+    .connect-copy-btn.copied {
+      color: #6ee7b7;
+      border-color: rgba(52, 211, 153, 0.45);
+    }
+    @media (max-width: 900px) {
+      .connect-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        max-width: 680px;
+      }
+      .connect-card--gm { grid-column: 1 / -1; max-width: 360px; width: 100%; justify-self: center; }
+    }
+    @media (max-width: 600px) {
+      .connect-grid {
+        grid-template-columns: 1fr;
+        max-width: 380px;
+        gap: 14px;
+      }
+      .connect-card--gm { grid-column: auto; max-width: none; }
+      .connect-card { padding: 22px 18px 20px; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
-      .zoom-stage > section.sec-transition {
+      .zoom-stage > section.pop-section,
+      .zoom-stage [data-pop] {
         opacity: 1 !important;
         transform: none !important;
+        transition: none !important;
+        will-change: auto !important;
       }
       .zoom-stage > section.section-divider::before {
         display: none !important;
@@ -4530,6 +4782,89 @@
       </div>
     </section>
 
+    <!-- 7. Connect With Us -->
+    <section id="connect" class="section-divider" aria-label="Connect with Clustrix SPEC">
+      <div class="container">
+        <div class="section-header" style="text-align: center; margin-inline: auto;">
+          <div class="section-index">07 &middot; Connect</div>
+          <h2 class="section-title">Connect With Us</h2>
+          <p class="section-desc" style="margin-inline: auto;">Follow HACKTRIX 2K27 announcements, behind-the-scenes updates, and reach out directly to our organizing team.</p>
+        </div>
+
+        <div class="connect-grid">
+          <a
+            href="https://www.instagram.com/clustrix.spec?gwpx=eGZwYWdtZ2RjYXV6"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="glass-card connect-card connect-card--ig"
+            aria-label="Follow Clustrix SPEC on Instagram"
+          >
+            <span class="connect-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2.5" y="2.5" width="19" height="19" rx="5.2" />
+                <circle cx="12" cy="12" r="4.3" />
+                <circle cx="17.6" cy="6.4" r="1.1" fill="currentColor" stroke="none" />
+              </svg>
+            </span>
+            <div class="connect-meta">
+              <span class="connect-platform">Instagram</span>
+              <span class="connect-handle">@clustrix.spec</span>
+              <span class="connect-sub">Reels, highlights &amp; live event updates</span>
+            </div>
+            <div class="connect-action-row">
+              <span class="connect-arrow">Follow &rarr;</span>
+            </div>
+          </a>
+
+          <a
+            href="https://www.linkedin.com/search/results/all/?keywords=CLUSTRIX%20SPEC"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="glass-card connect-card connect-card--li"
+            aria-label="Find CLUSTRIX SPEC on LinkedIn"
+          >
+            <span class="connect-icon" aria-hidden="true">
+              <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6Z" />
+                <rect x="2.5" y="9" width="4" height="12" rx="1" />
+                <circle cx="4.5" cy="4.5" r="2" />
+              </svg>
+            </span>
+            <div class="connect-meta">
+              <span class="connect-platform">LinkedIn</span>
+              <span class="connect-handle">CLUSTRIX SPEC</span>
+              <span class="connect-sub">Official updates, speakers &amp; club network</span>
+            </div>
+            <div class="connect-action-row">
+              <span class="connect-arrow">Connect &rarr;</span>
+            </div>
+          </a>
+
+          <a
+            href="mailto:clustrix.spec@stpetershyd.com"
+            class="glass-card connect-card connect-card--gm"
+            aria-label="Email clustrix.spec@stpetershyd.com"
+          >
+            <span class="connect-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2.5" y="4.5" width="19" height="15" rx="2.6" />
+                <path d="m3.5 6.5 8.5 6.5 8.5-6.5" />
+              </svg>
+            </span>
+            <div class="connect-meta">
+              <span class="connect-platform">Gmail</span>
+              <span class="connect-handle">clustrix.spec@stpetershyd.com</span>
+              <span class="connect-sub">Queries, sponsorships &amp; team support</span>
+            </div>
+            <div class="connect-action-row">
+              <span class="connect-arrow">Email us &rarr;</span>
+              <button type="button" class="connect-copy-btn" data-copy-email="clustrix.spec@stpetershyd.com" aria-label="Copy email address">Copy</button>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+
     <!-- 8. End-of-Page Closing Section (#end-info — Intentionally NO footer tag) -->
     <section id="end-info" class="end-info section-divider" aria-label="Venue, logos, and closing links">
       <div class="container">
@@ -4547,7 +4882,14 @@
                 <div class="end-logo-label"><strong>Clustrix</strong><span>CSE – Data Science</span></div>
               </div>
 
-              <div class="end-logo-slot">
+              <a
+                href="https://www.spechyd.ac.in"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="end-logo-slot end-logo-link"
+                aria-label="Visit St. Peter's Engineering College website (opens in a new tab)"
+                title="Visit https://www.spechyd.ac.in"
+              >
                 <img
                   id="specLogoImg"
                   class="spec-logo-img"
@@ -4556,7 +4898,7 @@
                   onerror="this.onerror=null;this.classList.remove('spec-logo-img');this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%230c1420%22/%3E%3Ctext x=%2232%22 y=%2238%22 text-anchor=%22middle%22 fill=%22%23e8c468%22 font-family=%22sans-serif%22 font-weight=%22700%22 font-size=%2216%22%3ESPEC%3C/text%3E%3C/svg%3E';"
                 />
                 <div class="end-logo-label"><strong>SPEC</strong><span>Maisammaguda</span></div>
-              </div>
+              </a>
             </div>
 
             <p class="end-copy">
@@ -4573,6 +4915,7 @@
               <li><a href="#schedule">Schedule</a></li>
               <li><a href="#organizers">Organizers</a></li>
               <li><a href="#faq">FAQ</a></li>
+              <li><a href="#connect">Connect</a></li>
             </ul>
           </div>
 
@@ -7335,6 +7678,7 @@
         { key: "organizers", label: "Organizers", nav: "organizers" },
         { key: "faq", label: "FAQ", nav: "faq" },
         { key: "cta", label: "Register", nav: "" },
+        { key: "connect", label: "Connect", nav: "" },
         { key: "end-info", label: "Venue", nav: "" }
       ];
 
@@ -7347,6 +7691,7 @@
         organizers: "Meet the student & faculty coordinators behind HACKTRIX 2K27!",
         faq: "Scroll through all <strong>FAQs</strong> before registering your team!",
         cta: "Slots fill fast! Register your 3–4 member team now.",
+        connect: "Say hi on <strong>Instagram, LinkedIn or Gmail</strong> — we'd love to hear from you!",
         "end-info": "See you at <strong>SPEC, Maisammaguda</strong> on Feb 19!"
       };
 
@@ -7882,38 +8227,186 @@
       document.body.classList.remove("zoom-mode");
       document.querySelectorAll(".reveal, .reveal-scale").forEach((el) => el.classList.add("visible"));
 
-      // Minimal transition switch between each section (never leaves any section blank)
-      (function initMinimalSectionTransitions() {
+      // Modern Pop-Up Reveal Transition Effect for every section (index 0 -> final section)
+      // Scale 0.92 -> 1, opacity 0 -> 1, upward slide, staggered element-type delays, replays smoothly on revisit
+      (function initPopUpSectionReveals() {
         const sections = Array.from(document.querySelectorAll("#zoomStage > section"));
         if (!sections.length) return;
+
         if (prefersReducedMotion || !("IntersectionObserver" in window)) {
-          sections.forEach((sec) => sec.classList.add("sec-in-view"));
+          sections.forEach((sec) => sec.classList.add("pop-in-view"));
           return;
         }
-        sections.forEach((sec, idx) => {
-          sec.classList.add("sec-transition");
-          if (idx === 0) sec.classList.add("sec-in-view");
+
+        // Tag inner elements by visual role with capped staggered delays (never double-tag nested children inside cards)
+        const cardSelector = ".stat-card, .prize-hero-card, .tier-card, .partner-banner, .countdown-cell, .timeline-item, .milestone-card, .org-card, .faq-item, .cta-live-counter, .connect-card";
+        const headingSelector = "h1, h2, h3, .section-index, .hero-kicker, .prize-hero-kicker, .org-group-head, .schedule-block-title, .end-heading";
+        const textSelector = "p, .hero-subtitle, .hero-meta-line, .section-desc, .countdown-caption, .tracks-stack-hint, .cta-live-meta, .end-venue, .about-fact-row";
+        const imageSelector = "img, .end-logo-slot, .hero-partner";
+        const buttonSelector = ".btn, .filter-btn, .schedule-tab-btn, .tracks-nav-btn";
+
+        function isInsideTagged(el, boundary) {
+          let p = el.parentElement;
+          while (p && p !== boundary) {
+            if (p.hasAttribute("data-pop")) return true;
+            p = p.parentElement;
+          }
+          return false;
+        }
+
+        function assignPopTargets(sec) {
+          let staggerIdx = 0;
+          const nextDelay = (step, maxMs) => {
+            const ms = Math.min(maxMs, staggerIdx * step);
+            staggerIdx++;
+            return ms;
+          };
+
+          // 1. Headings first (crisp lead-in)
+          sec.querySelectorAll(headingSelector).forEach((el) => {
+            if (el.closest(".track-card") || el.closest(".tracks-sticky-stage") || isInsideTagged(el, sec)) return;
+            el.setAttribute("data-pop", "heading");
+            el.style.setProperty("--pop-delay", Math.min(240, nextDelay(55, 240)) + "ms");
+          });
+
+          // 2. Images & logos/partner marks
+          sec.querySelectorAll(imageSelector).forEach((el) => {
+            if (el.closest(".track-card") || isInsideTagged(el, sec)) return;
+            el.setAttribute("data-pop", "image");
+            el.style.setProperty("--pop-delay", Math.min(320, nextDelay(60, 320)) + "ms");
+          });
+
+          // 3. Body text & subtitles
+          sec.querySelectorAll(textSelector).forEach((el) => {
+            if (el.closest(".track-card") || el.closest(".tracks-sticky-stage") || isInsideTagged(el, sec)) return;
+            el.setAttribute("data-pop", "text");
+            el.style.setProperty("--pop-delay", Math.min(300, nextDelay(45, 300)) + "ms");
+          });
+
+          // 4. Cards (staggered per-group modulo so long lists stay lively & snappy)
+          const cardGroups = new Map();
+          sec.querySelectorAll(cardSelector).forEach((el) => {
+            if (el.closest(".track-card") || isInsideTagged(el, sec)) return;
+            const grp = el.parentElement || sec;
+            const gi = cardGroups.get(grp) || 0;
+            cardGroups.set(grp, gi + 1);
+            el.setAttribute("data-pop", "card");
+            const delay = Math.min(420, (gi % 6) * 65 + 70);
+            el.style.setProperty("--pop-delay", delay + "ms");
+          });
+
+          // 5. Standalone buttons & tab/filter controls (skip buttons already inside cards or modal overlays)
+          const btnGroups = new Map();
+          sec.querySelectorAll(buttonSelector).forEach((el) => {
+            if (el.closest(".track-card") || isInsideTagged(el, sec)) return;
+            const grp = el.parentElement || sec;
+            const bi = btnGroups.get(grp) || 0;
+            btnGroups.set(grp, bi + 1);
+            el.setAttribute("data-pop", "button");
+            const delay = Math.min(360, (bi % 5) * 55 + 120);
+            el.style.setProperty("--pop-delay", delay + "ms");
+          });
+
+          // 6. Sticky tracks stage pops up as a cohesive unit (preserves position: sticky & right-to-left horizontal glide!)
+          if (sec.id === "tracks") {
+            const stage = sec.querySelector(".tracks-sticky-stage");
+            if (stage) {
+              stage.setAttribute("data-pop", "stage");
+              stage.style.setProperty("--pop-delay", "140ms");
+            }
+          }
+        }
+
+        sections.forEach((sec) => {
+          sec.classList.add("pop-section");
+          assignPopTargets(sec);
         });
-        const secObs = new IntersectionObserver((entries) => {
+
+        // Two observers: ~16% visibility for standard sections (exact 15-20% spec),
+        // and ~4% visibility for very tall sections (#tracks, #schedule on short screens) so none ever get stuck invisible
+        const standardObs = new IntersectionObserver((entries) => {
           entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              entry.target.classList.add("sec-in-view");
-            } else if (entry.target.dataset.keepHero !== "1") {
-              entry.target.classList.remove("sec-in-view");
+            if (entry.isIntersecting && entry.intersectionRatio >= 0.15) {
+              entry.target.classList.add("pop-in-view");
+            } else if (!entry.isIntersecting || entry.intersectionRatio === 0) {
+              entry.target.classList.remove("pop-in-view");
             }
           });
-        }, { threshold: 0.08, rootMargin: "0px 0px -6% 0px" });
-        sections[0].dataset.keepHero = "1";
-        sections.forEach((sec) => secObs.observe(sec));
+        }, { threshold: [0, 0.16, 0.35], rootMargin: "0px 0px -4% 0px" });
 
-        // Initial check for sections currently on screen only (never unlocks off-screen sections early)
-        const vh = window.innerHeight || 800;
-        sections.forEach((sec) => {
-          const rect = sec.getBoundingClientRect();
-          if (rect.top < vh * 0.92 && rect.bottom > 0) sec.classList.add("sec-in-view");
+        const tallObs = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting && entry.intersectionRatio >= 0.04) {
+              entry.target.classList.add("pop-in-view");
+            } else if (!entry.isIntersecting || entry.intersectionRatio === 0) {
+              entry.target.classList.remove("pop-in-view");
+            }
+          });
+        }, { threshold: [0, 0.04, 0.16], rootMargin: "0px 0px -6% 0px" });
+
+        function wireObservers() {
+          standardObs.disconnect();
+          tallObs.disconnect();
+          const vh = window.innerHeight || 800;
+          sections.forEach((sec) => {
+            const isTall = sec.id === "tracks" || sec.offsetHeight > vh * 1.35;
+            (isTall ? tallObs : standardObs).observe(sec);
+          });
+        }
+        wireObservers();
+
+        let resizeTimer = null;
+        window.addEventListener("resize", () => {
+          if (resizeTimer) clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(wireObservers, 220);
+        }, { passive: true });
+
+        // Trigger smooth pop-up reveal on initial visible section(s) (including Hero at index 0)
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            const vh = window.innerHeight || 800;
+            sections.forEach((sec, idx) => {
+              const rect = sec.getBoundingClientRect();
+              if (idx === 0 && rect.bottom > 0) {
+                sec.classList.add("pop-in-view");
+              } else if (rect.top < vh * 0.86 && rect.bottom > vh * 0.08) {
+                sec.classList.add("pop-in-view");
+              }
+            });
+          });
         });
       })();
 
+
+      document.querySelectorAll("[data-copy-email]").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const email = btn.getAttribute("data-copy-email") || "";
+          if (!email) return;
+          const finish = () => {
+            btn.textContent = "Copied!";
+            btn.classList.add("copied");
+            setTimeout(() => {
+              btn.textContent = "Copy";
+              btn.classList.remove("copied");
+            }, 1800);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(email).then(finish).catch(finish);
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = email;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand("copy"); } catch (_) {}
+            document.body.removeChild(ta);
+            finish();
+          }
+        });
+      });
 
       document.getElementById("backToTopBtn").addEventListener("click", () => {
         window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
